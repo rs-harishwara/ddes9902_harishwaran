@@ -106,8 +106,46 @@ public static class RentalSimBuilder
         Hotspot(group, new Vector3(11.5f, y + 3.3f, 1.0f), "Lights", "Flick every switch. Do all the lights work? Is there enough daylight, or will you need lamps on all day?", "Lights", RentalAction.None, "", new Color(1f, 0.95f, 0.6f), 0.3f);
         Hotspot(group, new Vector3(12.0f, y + 1.5f, 2.7f), "Your needs", "Does it fit how the two of you live? Laundry, internet, heating and cooling, transport, and the total weekly cost.", "Your needs", RentalAction.None, "", check, 0.35f);
 
+        PlaceHouseTwo(group, y, must, check, warn, agent);
+
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         Debug.Log("Rental Sim: checks placed in the unit rooms.");
+    }
+
+
+    // Left-hand house: x -19 to -5.3, door gap about x -7.6 to -5.3 at z 12.1. Same checks as the right-hand house.
+    static void PlaceHouseTwo(Transform group, float y, Color must, Color check, Color warn, Color agent)
+    {
+        var h2 = new GameObject("House 2 checks").transform;
+        h2.SetParent(group, false);
+
+        var ap = AssetDatabase.LoadAssetAtPath<GameObject>(AgentPrefab);
+        if (ap != null)
+        {
+            var a = (GameObject)PrefabUtility.InstantiatePrefab(ap);
+            a.name = "Agent (stand-in) - house 2";
+            a.transform.SetParent(h2, true);
+            a.transform.position = new Vector3(-6.2f, y, 9.6f);
+            a.transform.rotation = Quaternion.Euler(0, 0, 0);
+        }
+        Hotspot(h2, new Vector3(-7.2f, y + 1.3f, 10.2f), "Agent - sign in", "You are now recorded as attending. Agents rarely book a place for you just because you liked the listing. They want to see you came to look.", "Signed in with agent", RentalAction.MarkAttended, "", agent, 0.35f);
+        Hotspot(h2, new Vector3(-7.2f, y + 0.6f, 10.2f), "Availability", "Ask the agent: when can you move in, how long is the lease, how many other groups came today?", "Availability", RentalAction.None, "", check, 0.3f);
+
+        Hotspot(h2, new Vector3(-16.4f, y + 1.3f, 9.6f), "Kitchen", "Must-have 2 for you and your partner. Is this kitchen yours or shared? Check the stove works, the fridge space and the cupboards.", "Kitchen", RentalAction.None, "", must, 0.35f);
+        Hotspot(h2, new Vector3(-15.2f, y + 1.8f, 10.1f), "Mirror", "Look in the mirror and around it: cracks, loose fixing, steam damage behind it. Bathroom mirrors hide damp.", "Mirror", RentalAction.None, "", check, 0.3f);
+        Hotspot(h2, new Vector3(-15.8f, y + 0.6f, 11.4f), "Attached bathroom", "Must-have 1 for you and your partner. Is it attached to the bedroom or shared down the hall? Run the shower, check the water pressure and the fan.", "Attached bathroom", RentalAction.None, "", must, 0.35f);
+        Block("Mould patch - house 2", new Vector3(-18.87f, y + 2.6f, 11.6f), new Vector3(0.03f, 0.9f, 0.7f), new Color(0.12f, 0.16f, 0.1f)).transform.SetParent(h2, true);
+        Hotspot(h2, new Vector3(-18.5f, y + 2.6f, 11.3f), "Mould", "Black spots high in the corner. Check ceilings, window frames and behind furniture. Mould means damp, and damp is a health risk. Ask what has been done about it.", "Mould", RentalAction.None, "", warn, 0.3f);
+
+        Hotspot(h2, new Vector3(-17.2f, y + 0.9f, 2.8f), "Beds", "Does a double bed fit with room to walk round it? Is there storage, does the door close, is it quiet?", "Beds", RentalAction.None, "", check, 0.35f);
+        Block("Window - bedroom - house 2", new Vector3(-16.6f, y + 2.0f, -1.77f), new Vector3(1.8f, 1.2f, 0.05f), new Color(0.6f, 0.85f, 1f)).transform.SetParent(h2, true);
+        Hotspot(h2, new Vector3(-16.6f, y + 2.0f, -1.4f), "Windows", "Do they open and lock? Any drafts, condensation or broken seals? Are there screens and blinds?", "Windows", RentalAction.None, "", check, 0.3f);
+
+        Block("Window - living - house 2", new Vector3(-7.0f, y + 2.0f, -1.77f), new Vector3(2.2f, 1.4f, 0.05f), new Color(0.6f, 0.85f, 1f)).transform.SetParent(h2, true);
+        Hotspot(h2, new Vector3(-7.0f, y + 2.0f, -1.4f), "View", "What do you look out on? Which way does it face for sun? Can you hear the street with the window open?", "View", RentalAction.None, "", check, 0.35f);
+        Hotspot(h2, new Vector3(-9.0f, y + 3.3f, 1.0f), "Lights", "Flick every switch. Do all the lights work? Is there enough daylight, or will you need lamps on all day?", "Lights", RentalAction.None, "", new Color(1f, 0.95f, 0.6f), 0.3f);
+        Hotspot(h2, new Vector3(-9.9f, y + 1.3f, 2.9f), "Your needs", "Does it fit how the two of you live? Laundry, internet, heating and cooling, transport, and the total weekly cost.", "Your needs", RentalAction.None, "", check, 0.35f);
+        Hotspot(h2, new Vector3(-8.5f, y + 1.4f, 15.6f), "Leave - take the lift down", "Remember which floor you came in from.", "", RentalAction.LiftDown, "RI_Lift", new Color(1f, 0.4f, 0.3f), 0.4f);
     }
 
     [MenuItem("Rental Sim/2 Build Arrival scene")]

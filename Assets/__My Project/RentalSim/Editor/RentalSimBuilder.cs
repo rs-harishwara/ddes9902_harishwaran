@@ -18,7 +18,7 @@ public static class RentalSimBuilder
     const string LiftScene = Root + "/Scenes/RI_Lift.unity";
     const string GroupName = "==== RENTAL SIM (move these markers) ====";
 
-    static readonly string[] Checklist = { "Attached bathroom", "Kitchen", "View", "Beds", "Your needs", "Availability", "Signed in with agent" };
+    static readonly string[] Checklist = { "Attached bathroom", "Kitchen", "Mould", "Lights", "Mirror", "Windows", "View", "Beds", "Your needs", "Availability", "Signed in with agent" };
 
     [MenuItem("Rental Sim/Build everything")]
     public static void BuildEverything()
@@ -34,57 +34,87 @@ public static class RentalSimBuilder
         Debug.Log("Rental Sim: build finished OK. Scenes: " + ArrivalScene + " and " + LiftScene);
     }
 
-    [MenuItem("Rental Sim/1 Add inspection hotspots to the open scene")]
+    // ----- Unit layout (RentalInspection scene, right-hand house: x 1.1 to 16.5, z -1.9 to 12.1, floor y 2.65) -----
+    // Every marker sits on the thing it is about. Change a Vector3 here and run the menu again to move one.
+    const float FloorY = 2.65f;
+    const string AgentPrefab = "Assets/EZPZ Interaction Toolkit/Prefabs/Props/Characters/Person Standin Dummy - Basic.prefab";
+
+    [MenuItem("Rental Sim/1 Place inspection checks in the unit rooms")]
     public static void AddHotspotsToOpenScene()
     {
         if (EditorApplication.isPlaying) { Debug.LogError("Rental Sim: stop Play mode first."); return; }
         var old = GameObject.Find(GroupName);
         if (old != null) Object.DestroyImmediate(old);
 
-        Vector3 origin = Vector3.zero, fwd = Vector3.forward, right = Vector3.right;
+        // Player arrives from the lift in the hallway, facing the unit's front door (door gap at x 13.9-16.5, z 12.1).
         foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects())
         {
             if (go.name.StartsWith("EZPZ Player"))
             {
-                origin = go.transform.position;
-                fwd = go.transform.forward; fwd.y = 0; fwd.Normalize();
-                right = go.transform.right; right.y = 0; right.Normalize();
+                Undo.RecordObject(go.transform, "Move player");
+                go.transform.position = new Vector3(15.2f, FloorY + 0.05f, 16.5f);
+                go.transform.rotation = Quaternion.Euler(0, 180, 0);
                 break;
             }
         }
 
-        var group = new GameObject(GroupName);
-        group.transform.position = origin;
+        var group = new GameObject(GroupName).transform;
 
         var intro = new GameObject("Rental Scene Intro").AddComponent<RentalSceneIntro>();
-        intro.transform.SetParent(group.transform, false);
-        intro.banner = "Rental inspection sim - Unit {UNIT}, Level {LEVEL}";
-        intro.introTitle = "Open rental inspection";
-        intro.introBody = "This is a simulation of a rental property inspection. You and your partner need an attached bathroom and a kitchen. You are inside Unit {UNIT} on Level {LEVEL}. The place is open for a short window only. Look at the glowing markers and click them to inspect the things that matter before the time runs out.";
+        intro.transform.SetParent(group, false);
+        intro.banner = "Unit {UNIT}, Level {LEVEL} - open inspection";
+        intro.introTitle = "You made it to Level {LEVEL}";
+        intro.introBody = "Unit {UNIT} is through the door in front of you. You and your partner need an attached bathroom and a kitchen. Walk through every room and click the glowing markers to collect each check on your list before the open time runs out.";
         intro.checklistKeys = Checklist;
         intro.startsNewRun = false;
 
-        Vector3 p = origin + fwd * 3f + Vector3.up * 1.1f;
-        float gap = 1.6f;
-        Hotspot(group.transform, p - right * gap * 3.5f, "START HERE - what is this?", "A rental inspection sim. Real open inspections often run only 10 to 15 minutes a day. If you miss the slot you may not see the place at all, and agents rarely progress an application from someone who did not turn up in person.", "", RentalAction.None, "", new Color(1f, 0.85f, 0.1f));
-        Hotspot(group.transform, p - right * gap * 2.5f, "View", "Check the view and the light. Which way do the windows face? What do you look out on? Can you hear the street?", "View", RentalAction.None, "", new Color(0.2f, 0.7f, 1f));
-        Hotspot(group.transform, p - right * gap * 1.5f, "Beds", "Bedrooms: how many are there, does a bed and a desk fit, does the door close, is there storage?", "Beds", RentalAction.None, "", new Color(0.2f, 0.7f, 1f));
-        Hotspot(group.transform, p - right * gap * 0.5f, "Your needs", "Does it fit how you live? Kitchen or shared kitchen, laundry, internet, heating and cooling, transport, total cost.", "Your needs", RentalAction.None, "", new Color(0.2f, 0.7f, 1f));
-        Hotspot(group.transform, p + right * gap * 0.5f, "Availability", "Ask before you leave: when can you move in, how long is the lease, how many other groups came today?", "Availability", RentalAction.None, "", new Color(0.2f, 0.7f, 1f));
-        Hotspot(group.transform, p + right * gap * 1.5f, "Agent - sign in", "You are now recorded as attending. Agents usually will not book a place for you just because you like the listing. They want to see you came to look.", "Signed in with agent", RentalAction.MarkAttended, "", new Color(0.3f, 0.9f, 0.4f));
-        BriefHotspots(group.transform, p + fwd * 1.6f, right, gap);
-        Hotspot(group.transform, p + right * gap * 2.5f, "Leave - take the lift down", "Remember which floor you came in from.", "", RentalAction.LiftDown, "RI_Lift", new Color(1f, 0.4f, 0.3f));
-        Hotspot(group.transform, p + right * gap * 3.5f, "Restart from the street (floor memory quiz)", "Going back to the building entrance.", "", RentalAction.LoadScene, "RI_Arrival", new Color(0.8f, 0.4f, 1f));
+        Color must = new Color(1f, 0.5f, 0.8f), check = new Color(0.2f, 0.7f, 1f), warn = new Color(0.55f, 0.75f, 0.25f), go2 = new Color(1f, 0.4f, 0.3f), agent = new Color(0.3f, 0.9f, 0.4f);
+        float y = FloorY;
+
+        // Hallway, outside the door
+        Hotspot(group, new Vector3(16.3f, y + 1.6f, 15.0f), "What is this?", "A rental inspection sim. Real open inspections often run only 10 to 15 minutes. Miss the slot and you may not see the place, and agents rarely move an application forward for someone who did not turn up.", "", RentalAction.None, "", new Color(1f, 0.85f, 0.1f), 0.35f);
+        Hotspot(group, new Vector3(14.0f, y + 1.4f, 15.6f), "Leave - take the lift down", "Remember which floor you came in from.", "", RentalAction.LiftDown, "RI_Lift", go2, 0.4f);
+
+        // Just inside the front door: the agent
+        var ap = AssetDatabase.LoadAssetAtPath<GameObject>(AgentPrefab);
+        if (ap != null)
+        {
+            var a = (GameObject)PrefabUtility.InstantiatePrefab(ap);
+            a.name = "Agent (stand-in)";
+            a.transform.SetParent(group, true);
+            a.transform.position = new Vector3(15.6f, y, 9.6f);
+            a.transform.rotation = Quaternion.Euler(0, 0, 0);
+        }
+        Hotspot(group, new Vector3(14.6f, y + 1.3f, 10.2f), "Agent - sign in", "You are now recorded as attending. Agents rarely book a place for you just because you liked the listing. They want to see you came to look.", "Signed in with agent", RentalAction.MarkAttended, "", agent, 0.35f);
+        Hotspot(group, new Vector3(14.6f, y + 0.6f, 10.2f), "Availability", "Ask the agent: when can you move in, how long is the lease, how many other groups came today?", "Availability", RentalAction.None, "", check, 0.3f);
+
+        // Back strip: kitchen corner with the stove, bathroom corner with the mirror
+        Hotspot(group, new Vector3(2.6f, y + 1.1f, 9.0f), "Kitchen", "Must-have 2 for you and your partner. Is this kitchen yours or shared? Check the stove works, the fridge space and the cupboards.", "Kitchen", RentalAction.None, "", must, 0.35f);
+        Hotspot(group, new Vector3(4.7f, y + 1.8f, 10.1f), "Mirror", "Look in the mirror and around it: cracks, loose fixing, steam damage behind it. Bathroom mirrors hide damp.", "Mirror", RentalAction.None, "", check, 0.3f);
+        Hotspot(group, new Vector3(4.2f, y + 0.6f, 11.4f), "Attached bathroom", "Must-have 1 for you and your partner. Is it attached to the bedroom or shared down the hall? Run the shower, check the water pressure and the fan.", "Attached bathroom", RentalAction.None, "", must, 0.35f);
+        Block("Mould patch", new Vector3(1.23f, y + 2.6f, 11.6f), new Vector3(0.03f, 0.9f, 0.7f), new Color(0.12f, 0.16f, 0.1f)).transform.SetParent(group, true);
+        Hotspot(group, new Vector3(1.6f, y + 2.6f, 11.3f), "Mould", "Black spots high in the corner. Check ceilings, window frames and behind furniture. Mould means damp, and damp is a health risk. Ask what has been done about it.", "Mould", RentalAction.None, "", warn, 0.3f);
+
+        // Bedroom (bed 1)
+        Hotspot(group, new Vector3(3.4f, y + 0.9f, 4.6f), "Beds", "Does a double bed fit with room to walk round it? Is there storage, does the door close, is it quiet?", "Beds", RentalAction.None, "", check, 0.35f);
+        Block("Window - bedroom", new Vector3(3.4f, y + 2.0f, -1.77f), new Vector3(1.8f, 1.2f, 0.05f), new Color(0.6f, 0.85f, 1f)).transform.SetParent(group, true);
+        Hotspot(group, new Vector3(3.4f, y + 2.0f, -1.4f), "Windows", "Do they open and lock? Any drafts, condensation or broken seals? Are there screens and blinds?", "Windows", RentalAction.None, "", check, 0.3f);
+
+        // Living room (TV, dining table)
+        Block("Window - living", new Vector3(14.6f, y + 2.0f, -1.77f), new Vector3(2.2f, 1.4f, 0.05f), new Color(0.6f, 0.85f, 1f)).transform.SetParent(group, true);
+        Hotspot(group, new Vector3(14.6f, y + 2.0f, -1.4f), "View", "What do you look out on? Which way does it face for sun? Can you hear the street with the window open?", "View", RentalAction.None, "", check, 0.35f);
+        Hotspot(group, new Vector3(11.5f, y + 3.3f, 1.0f), "Lights", "Flick every switch. Do all the lights work? Is there enough daylight, or will you need lamps on all day?", "Lights", RentalAction.None, "", new Color(1f, 0.95f, 0.6f), 0.3f);
+        Hotspot(group, new Vector3(12.0f, y + 1.5f, 2.7f), "Your needs", "Does it fit how the two of you live? Laundry, internet, heating and cooling, transport, and the total weekly cost.", "Your needs", RentalAction.None, "", check, 0.35f);
 
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
-        Debug.Log("Rental Sim: hotspots added in front of the player. Drag them to the right rooms.");
+        Debug.Log("Rental Sim: checks placed in the unit rooms.");
     }
 
     [MenuItem("Rental Sim/2 Build Arrival scene")]
     public static void BuildArrival()
     {
         var scene = NewScene();
-        Player(new Vector3(0, 0.2f, 0));
+        Player(new Vector3(0, 0.2f, 0), 0);
 
         Block("Ground", new Vector3(0, -0.25f, 8), new Vector3(40, 0.5f, 40), new Color(0.35f, 0.37f, 0.4f));
         Block("Building", new Vector3(0, 6, 16), new Vector3(24, 12, 8), new Color(0.75f, 0.72f, 0.68f));
@@ -115,7 +145,7 @@ public static class RentalSimBuilder
     public static void BuildLift()
     {
         var scene = NewScene();
-        Player(new Vector3(0, 0.2f, -0.9f));
+        Player(new Vector3(0, 0.2f, -0.9f), 0);
         Color wall = new Color(0.6f, 0.62f, 0.65f);
         Block("Lift Floor", new Vector3(0, -0.1f, 0), new Vector3(3.2f, 0.2f, 3.2f), new Color(0.25f, 0.25f, 0.28f));
         Block("Lift Wall Front", new Vector3(0, 1.5f, 1.6f), new Vector3(3.2f, 3, 0.2f), wall);
@@ -147,48 +177,6 @@ public static class RentalSimBuilder
         EditorSceneManager.SaveScene(scene, LiftScene);
     }
 
-    const string BathTitle = "Attached bathroom";
-    const string KitchenTitle = "Kitchen";
-
-    static void BriefHotspots(Transform group, Vector3 p, Vector3 right, float gap)
-    {
-        Hotspot(group, p - right * gap * 0.5f, BathTitle, "Must-have 1 for you and your partner. Is the bathroom attached to the bedroom or shared down the hall? Check the shower, the water pressure and the ventilation.", "Attached bathroom", RentalAction.None, "", new Color(1f, 0.5f, 0.8f));
-        Hotspot(group, p + right * gap * 0.5f, KitchenTitle, "Must-have 2 for you and your partner. Is this kitchen yours or a common kitchen? Check the stove, the fridge space and the storage.", "Kitchen", RentalAction.None, "", new Color(1f, 0.5f, 0.8f));
-    }
-
-    // Adds the partner brief (bathroom + kitchen) without moving any marker you already placed.
-    [MenuItem("Rental Sim/4 Update story - partner brief (keeps your marker positions)")]
-    public static void UpdateStory()
-    {
-        if (EditorApplication.isPlaying) { Debug.LogError("Rental Sim: stop Play mode first."); return; }
-        EditorSceneManager.SaveOpenScenes();
-        string original = SceneManager.GetActiveScene().path;
-        var group = GameObject.Find(GroupName);
-        if (group == null) { AddHotspotsToOpenScene(); }
-        else
-        {
-            var intro = group.GetComponentInChildren<RentalSceneIntro>(true);
-            if (intro != null)
-            {
-                intro.checklistKeys = Checklist;
-                intro.introBody = "This is a simulation of a rental property inspection. You and your partner need an attached bathroom and a kitchen. You are inside Unit {UNIT} on Level {LEVEL}. The place is open for a short window only. Click the glowing markers to inspect what matters before the time runs out.";
-                EditorUtility.SetDirty(intro);
-            }
-            if (group.transform.Find("Hotspot - " + BathTitle) == null)
-            {
-                Vector3 fwd = Vector3.forward, right = Vector3.right;
-                foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects())
-                    if (go.name.StartsWith("EZPZ Player")) { fwd = go.transform.forward; fwd.y = 0; fwd.Normalize(); right = go.transform.right; right.y = 0; right.Normalize(); break; }
-                BriefHotspots(group.transform, group.transform.position + fwd * 4.6f + Vector3.up * 1.1f, right, 1.6f);
-            }
-            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
-        }
-        EditorSceneManager.SaveOpenScenes();
-        BuildArrival();
-        if (!string.IsNullOrEmpty(original)) EditorSceneManager.OpenScene(original, OpenSceneMode.Single);
-        Debug.Log("Rental Sim: story updated OK.");
-    }
-
     // ---------- helpers ----------
 
     static Scene NewScene()
@@ -207,12 +195,17 @@ public static class RentalSimBuilder
         return scene;
     }
 
-    static void Player(Vector3 pos)
+    static void Player(Vector3 pos) { Player(pos, 0); }
+
+    // yaw 0 = looking along +Z. The EZPZ prefab is saved facing backwards (180), so always set it.
+    static GameObject Player(Vector3 pos, float yaw)
     {
         var pp = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab);
-        if (pp == null) { Debug.LogError("Rental Sim: player prefab not found at " + PlayerPrefab); return; }
+        if (pp == null) { Debug.LogError("Rental Sim: player prefab not found at " + PlayerPrefab); return null; }
         var p = (GameObject)PrefabUtility.InstantiatePrefab(pp);
         p.transform.position = pos;
+        p.transform.rotation = Quaternion.Euler(0, yaw, 0);
+        return p;
     }
 
     static GameObject Block(string name, Vector3 pos, Vector3 scale, Color c)
@@ -236,6 +229,9 @@ public static class RentalSimBuilder
     }
 
     static void Hotspot(Transform parent, Vector3 pos, string title, string body, string key, RentalAction action, string scene, Color c)
+    { Hotspot(parent, pos, title, body, key, action, scene, c, 0.45f); }
+
+    static void Hotspot(Transform parent, Vector3 pos, string title, string body, string key, RentalAction action, string scene, Color c, float size)
     {
         var holder = new GameObject("Hotspot - " + title);
         if (parent != null) holder.transform.SetParent(parent, true);
@@ -244,7 +240,7 @@ public static class RentalSimBuilder
         var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
         cube.name = "Click Target";
         cube.transform.SetParent(holder.transform, false);
-        cube.transform.localScale = Vector3.one * 0.45f;
+        cube.transform.localScale = Vector3.one * size;
         cube.transform.localRotation = Quaternion.Euler(0, 45, 0);
         cube.GetComponent<Renderer>().sharedMaterial = Mat(c, true);
         var ig = cube.AddComponent<InteractableGeneral>();
@@ -253,9 +249,10 @@ public static class RentalSimBuilder
         var h = cube.AddComponent<RentalHotspot>();
         h.title = title; h.body = body; h.checklistKey = key; h.action = action; h.sceneToLoad = scene;
 
-        var t = Text("Label", Vector3.zero, 1.6f, new Vector2(1.5f, 0.8f), title, Color.white);
+        var t = Text("Label", Vector3.zero, size < 0.4f ? 1.1f : 1.6f, new Vector2(1.4f, 0.6f), title, Color.white);
         t.transform.SetParent(holder.transform, false);
-        t.transform.localPosition = new Vector3(0, 0.65f, 0);
+        t.transform.localPosition = new Vector3(0, size * 0.5f + 0.3f, 0);
+        h.label = t;
         var s = t.gameObject.AddComponent<RentalSign>();
         s.template = title; s.faceCamera = true;
     }

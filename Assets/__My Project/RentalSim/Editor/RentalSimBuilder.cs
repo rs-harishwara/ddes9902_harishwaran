@@ -16,6 +16,7 @@ public static class RentalSimBuilder
     const string LightPrefab = "Assets/EZPZ Interaction Toolkit/Prefabs/Props/Lighting/EZPZ Scene Lighting Rig 0.prefab";
     const string ArrivalScene = Root + "/Scenes/RI_Arrival.unity";
     const string LiftScene = Root + "/Scenes/RI_Lift.unity";
+    const string Street2Scene = Root + "/Scenes/RI_Street2.unity";
     const string GroupName = "==== RENTAL SIM (move these markers) ====";
 
     static readonly string[] Checklist = { "Attached bathroom", "Kitchen", "Mould", "Lights", "Mirror", "Windows", "View", "Beds", "Your needs", "Availability", "Signed in with agent" };
@@ -29,7 +30,8 @@ public static class RentalSimBuilder
         EditorSceneManager.SaveOpenScenes();
         BuildArrival();
         BuildLift();
-        AddToBuildSettings(original, ArrivalScene, LiftScene);
+        BuildStreet2();
+        AddToBuildSettings(original, ArrivalScene, LiftScene, Street2Scene);
         if (!string.IsNullOrEmpty(original)) EditorSceneManager.OpenScene(original, OpenSceneMode.Single);
         Debug.Log("Rental Sim: build finished OK. Scenes: " + ArrivalScene + " and " + LiftScene);
     }
@@ -67,6 +69,13 @@ public static class RentalSimBuilder
         intro.introBody = "Unit {UNIT} is through the door in front of you. You and your partner need an attached bathroom and a kitchen. Walk through every room and click the glowing markers to collect each check on your list before the open time runs out.";
         intro.checklistKeys = Checklist;
         intro.startsNewRun = false;
+        intro.run2IntroTitle = "Second inspection - Unit {UNIT}, Level {LEVEL}";
+        intro.run2IntroBody = "You found the right building and entrance. Unit {UNIT} is the door in front of you. Same must-haves: attached bathroom and kitchen. Collect every check before the time runs out, then leave by the floor matching the entrance you used ({ENTRANCE}).";
+        var spawn2 = new GameObject("Run 2 Spawn (house 2 hallway)").transform;
+        spawn2.SetParent(group, false);
+        spawn2.position = new Vector3(-6.5f, FloorY + 0.05f, 16.5f);
+        spawn2.rotation = Quaternion.Euler(0, 180, 0);
+        intro.run2Spawn = spawn2;
 
         Color must = new Color(1f, 0.5f, 0.8f), check = new Color(0.2f, 0.7f, 1f), warn = new Color(0.55f, 0.75f, 0.25f), go2 = new Color(1f, 0.4f, 0.3f), agent = new Color(0.3f, 0.9f, 0.4f);
         float y = FloorY;
@@ -146,6 +155,56 @@ public static class RentalSimBuilder
         Hotspot(h2, new Vector3(-9.0f, y + 3.3f, 1.0f), "Lights", "Flick every switch. Do all the lights work? Is there enough daylight, or will you need lamps on all day?", "Lights", RentalAction.None, "", new Color(1f, 0.95f, 0.6f), 0.3f);
         Hotspot(h2, new Vector3(-9.9f, y + 1.3f, 2.9f), "Your needs", "Does it fit how the two of you live? Laundry, internet, heating and cooling, transport, and the total weekly cost.", "Your needs", RentalAction.None, "", check, 0.35f);
         Hotspot(h2, new Vector3(-8.5f, y + 1.4f, 15.6f), "Leave - take the lift down", "Remember which floor you came in from.", "", RentalAction.LiftDown, "RI_Lift", new Color(1f, 0.4f, 0.3f), 0.4f);
+    }
+
+
+    [MenuItem("Rental Sim/4 Build second street scene")]
+    public static void BuildStreet2()
+    {
+        var scene = NewScene();
+        Player(new Vector3(0, 0.2f, 0), 0);
+        Block("Ground", new Vector3(0, -0.25f, 10), new Vector3(60, 0.5f, 44), new Color(0.35f, 0.37f, 0.4f));
+        Block("Footpath", new Vector3(0, 0.02f, 11), new Vector3(60, 0.06f, 3), new Color(0.55f, 0.55f, 0.55f));
+        var st = Text("Street Name", new Vector3(0, 3.2f, 6), 3f, new Vector2(8, 1), "ANZAC STREET", Color.white);
+        Block("Street Sign Board", new Vector3(0, 3.2f, 6.1f), new Vector3(6.5f, 0.9f, 0.1f), new Color(0.1f, 0.35f, 0.2f));
+        Block("Street Sign Post", new Vector3(3.4f, 1.4f, 6.1f), new Vector3(0.15f, 2.8f, 0.15f), new Color(0.2f, 0.2f, 0.2f));
+
+        int[] nums = RentalState.StreetNumbers;
+        float[] xs = { -17f, 0f, 17f };
+        Color[] cols = { new Color(0.78f, 0.7f, 0.62f), new Color(0.7f, 0.74f, 0.78f), new Color(0.76f, 0.72f, 0.7f) };
+        for (int i = 0; i < 3; i++)
+        {
+            float x = xs[i]; int n = nums[i];
+            Block("Building " + n, new Vector3(x, 7, 18), new Vector3(14, 14, 8), cols[i]);
+            Block("Number Plate " + n, new Vector3(x, 4.6f, 13.95f), new Vector3(2.4f, 1.3f, 0.05f), new Color(0.08f, 0.08f, 0.1f));
+            Text("Number " + n, new Vector3(x, 4.6f, 13.9f), 7f, new Vector2(2.4f, 1.3f), n.ToString(), Color.white);
+
+            Block("Lobby A door " + n, new Vector3(x - 4.5f, 1.25f, 13.95f), new Vector3(2f, 2.5f, 0.1f), new Color(0.15f, 0.3f, 0.5f));
+            Block("Lobby B door " + n, new Vector3(x, 1.25f, 13.95f), new Vector3(2f, 2.5f, 0.1f), new Color(0.15f, 0.3f, 0.5f));
+            Block("Car park door " + n, new Vector3(x + 4.5f, 1.25f, 13.95f), new Vector3(3f, 2.5f, 0.1f), new Color(0.2f, 0.2f, 0.2f));
+
+            string[] ents = { "Lobby A", "Lobby B", "Car park" };
+            float[] ex = { x - 4.5f, x, x + 4.5f };
+            for (int e = 0; e < 3; e++)
+            {
+                var h = Hotspot(null, new Vector3(ex[e], 1.3f, 13.4f), ents[e], "", "", RentalAction.TryEntrance, "RI_Lift",
+                    ents[e] == "Car park" ? new Color(1f, 0.6f, 0.2f) : new Color(0.2f, 0.7f, 1f), 0.4f);
+                h.buildingNumber = n; h.entranceName = ents[e];
+                h.title = "No. " + n + " - " + ents[e];
+                h.body = "Trying No. " + n + " Anzac St, " + ents[e] + "...";
+                h.GetComponent<InteractableGeneral>().hoverText = "Enter: No. " + n + " " + ents[e];
+                h.label.text = ents[e];
+                h.label.GetComponent<RentalSign>().template = ents[e];
+                h.transform.parent.name = "Entrance - No. " + n + " - " + ents[e];
+            }
+        }
+
+        var intro = new GameObject("Rental Scene Intro").AddComponent<RentalSceneIntro>();
+        intro.banner = "Second inspection - find the building and the entrance";
+        intro.introTitle = "New message from the agent";
+        intro.introBody = "\"Hi, your next inspection is No. {STREET} Anzac St. Use the {ENTRANCE} entrance - it is the only one whose lift reaches Unit {UNIT} on Level {LEVEL}. Open 15 mins only.\"\n\nThis message will not show again. Remember the number, the entrance and the level.";
+        intro.startsNewRun = false;
+        EditorSceneManager.SaveScene(scene, Street2Scene);
     }
 
     [MenuItem("Rental Sim/2 Build Arrival scene")]
@@ -266,10 +325,10 @@ public static class RentalSimBuilder
         return t;
     }
 
-    static void Hotspot(Transform parent, Vector3 pos, string title, string body, string key, RentalAction action, string scene, Color c)
-    { Hotspot(parent, pos, title, body, key, action, scene, c, 0.45f); }
+    static RentalHotspot Hotspot(Transform parent, Vector3 pos, string title, string body, string key, RentalAction action, string scene, Color c)
+    { return Hotspot(parent, pos, title, body, key, action, scene, c, 0.45f); }
 
-    static void Hotspot(Transform parent, Vector3 pos, string title, string body, string key, RentalAction action, string scene, Color c, float size)
+    static RentalHotspot Hotspot(Transform parent, Vector3 pos, string title, string body, string key, RentalAction action, string scene, Color c, float size)
     {
         var holder = new GameObject("Hotspot - " + title);
         if (parent != null) holder.transform.SetParent(parent, true);
@@ -291,6 +350,7 @@ public static class RentalSimBuilder
         t.transform.SetParent(holder.transform, false);
         t.transform.localPosition = new Vector3(0, size * 0.5f + 0.3f, 0);
         h.label = t;
+        return h;
         var s = t.gameObject.AddComponent<RentalSign>();
         s.template = title; s.faceCamera = true;
     }

@@ -19,9 +19,15 @@ public static class RentalState
     public static bool attended = false;
     public static bool finished = false;
     public static HashSet<string> inspected = new HashSet<string>();
+    public static int runIndex = 1;                 // 1 = first building, 2 = second building
+    public static int streetNumber = 0;            // second listing: building number
+    public static string requiredEntrance = "";    // second listing: "Lobby A", "Lobby B" or "Car park"
+    public static string run1Summary = "";
+    public static readonly int[] StreetNumbers = { 19, 23, 27 };
+    public static readonly string[] Entrances = { "Lobby A", "Lobby B", "Car park" };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { targetLevel = 0; unit = ""; entryFloor = ""; liftMode = LiftMode.Up; secondsLeft = 0; timerRunning = false; windowClosed = false; wrongFloorsUp = 0; wrongFloorsDown = 0; attended = false; finished = false; inspected = new HashSet<string>(); }
+    static void ResetStatics() { targetLevel = 0; unit = ""; entryFloor = ""; liftMode = LiftMode.Up; secondsLeft = 0; timerRunning = false; windowClosed = false; wrongFloorsUp = 0; wrongFloorsDown = 0; attended = false; finished = false; inspected = new HashSet<string>(); runIndex = 1; streetNumber = 0; requiredEntrance = ""; run1Summary = ""; }
 
     public static void NewRun(float windowSeconds)
     {
@@ -35,6 +41,32 @@ public static class RentalState
         wrongFloorsUp = 0; wrongFloorsDown = 0;
         attended = false; finished = false;
         inspected.Clear();
+        runIndex = 1; streetNumber = 0; requiredEntrance = ""; run1Summary = "";
+    }
+
+    public static string Summary()
+    {
+        return "Wrong floors up: " + wrongFloorsUp + "   down: " + wrongFloorsDown +
+               "   Checks: " + inspected.Count + "/11   Signed in: " + (attended ? "yes" : "NO") +
+               "   Time left: " + Mathf.CeilToInt(secondsLeft) + "s";
+    }
+
+    // Called when the player gets out of the first building correctly.
+    public static void StartSecondListing(float windowSeconds)
+    {
+        run1Summary = Summary();
+        Log("run1_complete", run1Summary);
+        runIndex = 2;
+        int oldLevel = targetLevel;
+        do { targetLevel = Random.Range(2, 7); } while (targetLevel == oldLevel);
+        unit = targetLevel + ".0" + Random.Range(1, 5);
+        streetNumber = StreetNumbers[Random.Range(0, StreetNumbers.Length)];
+        requiredEntrance = Entrances[Random.Range(0, Entrances.Length)];
+        entryFloor = "";
+        liftMode = LiftMode.Up;
+        secondsLeft = windowSeconds; timerRunning = windowSeconds > 0; windowClosed = false;
+        wrongFloorsUp = 0; wrongFloorsDown = 0; attended = false; finished = false;
+        inspected.Clear();
     }
 
     public static string Fill(string s)
@@ -42,7 +74,9 @@ public static class RentalState
         if (string.IsNullOrEmpty(s)) return "";
         return s.Replace("{LEVEL}", targetLevel.ToString())
                 .Replace("{UNIT}", unit)
-                .Replace("{ENTRY}", EntryName(entryFloor));
+                .Replace("{ENTRY}", EntryName(entryFloor))
+                .Replace("{STREET}", streetNumber.ToString())
+                .Replace("{ENTRANCE}", requiredEntrance);
     }
 
     public static string EntryName(string f)

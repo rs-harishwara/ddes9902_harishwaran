@@ -8,19 +8,22 @@ public class LiftController : MonoBehaviour
     public TextMeshPro display;
     public string unitScene = "RentalInspection";
     public string arrivalScene = "RI_Arrival";
+    public string secondStreetScene = "RI_Street2";
+    public float secondWindowSeconds = 240;
     [Tooltip("Seconds lost from the inspection window for each wrong floor.")]
     public float wrongFloorPenalty = 30;
     bool leaving = false;
 
     void Start()
     {
-        if (RentalState.targetLevel == 0) { RentalState.NewRun(240); RentalState.entryFloor = "G"; }
+        if (RentalState.targetLevel == 0) RentalState.NewRun(240);
+        if (string.IsNullOrEmpty(RentalState.entryFloor)) RentalState.entryFloor = "G";
         RentalHUD.I.banner = "Lift - floor memory check";
         RentalHUD.I.checklistKeys = new string[0];
         if (RentalState.liftMode == LiftMode.Up)
         {
             SetDisplay("GOING UP\nWhich level is the inspection on?");
-            RentalHUD.I.Show("In the lift", "The sign outside told you the level. Nobody in the lift will remind you. Press the level you need.", 10);
+            RentalHUD.I.Show("In the lift", RentalState.runIndex == 2 ? "The agent's message told you the level. Nobody in the lift will remind you." : "The sign outside told you the level. Nobody in the lift will remind you. Press the level you need.", 10);
         }
         else
         {
@@ -51,10 +54,18 @@ public class LiftController : MonoBehaviour
             if (label == RentalState.entryFloor)
             {
                 leaving = true;
-                RentalState.finished = true;
                 SetDisplay((label == "G" ? "GROUND" : "BASEMENT") + "\nDoors opening");
                 RentalState.Log("run_complete", "exit " + label);
-                Invoke("GoArrival", 1.5f);
+                if (RentalState.runIndex == 1)
+                {
+                    RentalState.StartSecondListing(secondWindowSeconds);
+                    Invoke("GoStreet2", 1.5f);
+                }
+                else
+                {
+                    RentalState.finished = true;
+                    Invoke("GoArrival", 1.5f);
+                }
             }
             else Wrong(label, false);
         }
@@ -76,4 +87,5 @@ public class LiftController : MonoBehaviour
 
     void GoUnit() { SceneManager.LoadScene(unitScene); }
     void GoArrival() { SceneManager.LoadScene(arrivalScene); }
+    void GoStreet2() { SceneManager.LoadScene(secondStreetScene); }
 }

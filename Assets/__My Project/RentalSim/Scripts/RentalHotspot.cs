@@ -5,7 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public enum RentalAction { None, EnterFromGround, EnterFromBasement, LiftDown, LoadScene, MarkAttended }
+public enum RentalAction { None, EnterFromGround, EnterFromBasement, LiftDown, LoadScene, MarkAttended, TryEntrance }
 
 [RequireComponent(typeof(InteractableGeneral))]
 public class RentalHotspot : MonoBehaviour
@@ -16,6 +16,10 @@ public class RentalHotspot : MonoBehaviour
     public string checklistKey = "";
     public RentalAction action = RentalAction.None;
     public string sceneToLoad = "";
+    [Header("TryEntrance only")]
+    public int buildingNumber = 0;
+    public string entranceName = "";
+    public float wrongPenalty = 30;
     [Tooltip("Optional label above the marker; gets a tick when collected.")]
     public TextMeshPro label;
     float lastClick = -10;
@@ -86,8 +90,38 @@ public class RentalHotspot : MonoBehaviour
                 RentalState.entryFloor = "B"; RentalState.liftMode = LiftMode.Up; SceneManager.LoadScene(sceneToLoad); break;
             case RentalAction.LiftDown:
                 RentalState.liftMode = LiftMode.Down; SceneManager.LoadScene(sceneToLoad); break;
+            case RentalAction.TryEntrance:
+                TryEntrance(); break;
             case RentalAction.LoadScene:
                 SceneManager.LoadScene(sceneToLoad); break;
         }
+    }
+
+    void TryEntrance()
+    {
+        if (buildingNumber != RentalState.streetNumber)
+        {
+            Penalty();
+            RentalState.Log("wrong_building", buildingNumber.ToString());
+            RentalHUD.I.Show("Wrong building: No. " + buildingNumber, "This is not the address the agent sent. You walk in, find the wrong units, and walk back out. You lost " + Mathf.RoundToInt(wrongPenalty) + " seconds.", 9);
+            return;
+        }
+        if (entranceName != RentalState.requiredEntrance)
+        {
+            Penalty();
+            RentalState.Log("wrong_entrance", entranceName);
+            string why = entranceName == "Car park" ? "The car park lifts here only serve the other tower." : "The " + entranceName + " lifts do not reach Unit " + RentalState.unit + ".";
+            RentalHUD.I.Show("Right building, wrong entrance", why + " You lost " + Mathf.RoundToInt(wrongPenalty) + " seconds going back round.", 9);
+            return;
+        }
+        RentalState.entryFloor = entranceName == "Car park" ? "B" : "G";
+        RentalState.liftMode = LiftMode.Up;
+        RentalState.Log("entered_building2", buildingNumber + " " + entranceName);
+        SceneManager.LoadScene(sceneToLoad);
+    }
+
+    void Penalty()
+    {
+        if (RentalState.timerRunning) RentalState.secondsLeft = Mathf.Max(0, RentalState.secondsLeft - wrongPenalty);
     }
 }

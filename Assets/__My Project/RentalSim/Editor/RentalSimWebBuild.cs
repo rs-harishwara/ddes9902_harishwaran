@@ -39,6 +39,7 @@ public static class RentalSimWebBuild
                 {
                     "Assets/__My Project/RentalSim/Scenes/RI_Arrival.unity",
                     "Assets/__My Project/RentalSim/Scenes/RI_Lift.unity",
+                    "Assets/__My Project/RentalSim/Scenes/RI_Street2.unity",
                     "Assets/RentalInspection.unity"
                 },
                 locationPathName = OutDir,

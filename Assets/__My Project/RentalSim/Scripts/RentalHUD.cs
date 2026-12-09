@@ -27,7 +27,8 @@ public class RentalHUD : MonoBehaviour
     public void SetChecklist(string[] keys)
     {
         checklistKeys = keys ?? new string[0];
-        RentalState.checklistTotal = checklistKeys.Length;
+        // Only a house sets the total; the lift and streets clear the list but keep the house's total for the summary.
+        if (checklistKeys.Length > 0) RentalState.checklistTotal = checklistKeys.Length;
         announcedDone = false;
     }
 
@@ -107,7 +108,7 @@ public class RentalHUD : MonoBehaviour
         if (kb != null)
         {
             if (kb.qKey.wasPressedThisFrame) { raised = !raised; msgUntil = 0; planUntil = 0; }
-            if (kb.pKey.wasPressedThisFrame) ShowPlan(string.IsNullOrEmpty(RentalState.entryFloor));
+            if (kb.pKey.wasPressedThisFrame) ShowPlan(RentalState.PlanIsFree());
         }
         UpdatePhone();
     }
@@ -190,7 +191,7 @@ public class RentalHUD : MonoBehaviour
                 sb.Append(RentalState.inspected.Contains(k) ? "<color=#7CFC7C>✓ " + k + "</color>\n" : "□ " + k + "\n");
             sb.Append("</size>");
         }
-        sb.Append("\n<size=60%><color=#AAAAAA>Q phone up/down   P plan" + (string.IsNullOrEmpty(RentalState.entryFloor) ? "" : " (-20s)") + "</color></size>");
+        sb.Append("\n<size=60%><color=#AAAAAA>Q phone up/down   P plan" + (RentalState.PlanIsFree() ? "" : " (-20s)") + "</color></size>");
         return sb.ToString();
     }
 }

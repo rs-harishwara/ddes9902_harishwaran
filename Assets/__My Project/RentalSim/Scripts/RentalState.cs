@@ -95,6 +95,9 @@ public static class RentalState
                 .Replace("{ENTRANCE}", requiredEntrance);
     }
 
+    // The plan can be read for free only on the first street, before entering building 1.
+    public static bool PlanIsFree() { return runIndex == 1 && string.IsNullOrEmpty(entryFloor); }
+
     public static string PlanText()
     {
         int l1 = runIndex == 1 ? targetLevel : planLevel1;

@@ -25,7 +25,7 @@ public class LiftController : MonoBehaviour
         if (RentalState.liftMode == LiftMode.Up)
         {
             SetDisplay("GOING UP\nWhich level is the inspection on?");
-            RentalHUD.I.Show("In the lift", RentalState.runIndex == 2 ? "The agent's message told you the level. Nobody in the lift will remind you." : "The sign outside told you the level. Nobody in the lift will remind you. Press the level you need.", 10);
+            RentalHUD.I.Show("In the lift", RentalState.runIndex == 2 ? "Today's plan told you the level for inspection 2. Nobody in the lift will remind you. (P shows the plan again, but costs 20 seconds.)" : "The sign outside told you the level. Nobody in the lift will remind you. Press the level you need.", 10);
         }
         else
         {

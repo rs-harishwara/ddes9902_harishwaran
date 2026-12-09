@@ -24,8 +24,17 @@ public static class RentalSimBuilder
     [MenuItem("Rental Sim/Build everything")]
     public static void BuildEverything()
     {
+        try { BuildEverythingInner(); File.WriteAllText("Builds/builder_log.txt", "OK " + System.DateTime.Now); }
+        catch (System.Exception e) { Directory.CreateDirectory("Builds"); File.WriteAllText("Builds/builder_log.txt", "FAILED " + e); Debug.LogException(e); }
+    }
+
+    static void BuildEverythingInner()
+    {
         if (EditorApplication.isPlaying) { Debug.LogError("Rental Sim: stop Play mode first."); return; }
-        string original = SceneManager.GetActiveScene().path;
+        const string UnitScene = "Assets/RentalInspection.unity";
+        string original = UnitScene;
+        if (SceneManager.GetActiveScene().path == UnitScene) EditorSceneManager.SaveOpenScenes();
+        EditorSceneManager.OpenScene(UnitScene, OpenSceneMode.Single);
         AddHotspotsToOpenScene();
         EditorSceneManager.SaveOpenScenes();
         BuildArrival();
@@ -194,7 +203,7 @@ public static class RentalSimBuilder
                 h.body = "Trying No. " + n + " Anzac St, " + ents[e] + "...";
                 h.GetComponent<InteractableGeneral>().hoverText = "Enter: No. " + n + " " + ents[e];
                 h.label.text = ents[e];
-                h.label.GetComponent<RentalSign>().template = ents[e];
+                var rsg = h.label.GetComponent<RentalSign>(); if (rsg != null) rsg.template = ents[e];
                 h.transform.parent.name = "Entrance - No. " + n + " - " + ents[e];
             }
         }
@@ -350,9 +359,9 @@ public static class RentalSimBuilder
         t.transform.SetParent(holder.transform, false);
         t.transform.localPosition = new Vector3(0, size * 0.5f + 0.3f, 0);
         h.label = t;
-        return h;
         var s = t.gameObject.AddComponent<RentalSign>();
         s.template = title; s.faceCamera = true;
+        return h;
     }
 
     static Dictionary<string, Material> cache = new Dictionary<string, Material>();

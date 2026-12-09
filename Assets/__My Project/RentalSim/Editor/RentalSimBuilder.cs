@@ -107,9 +107,9 @@ public static class RentalSimBuilder
         Hotspot(group, new Vector3(14.6f, y + 0.6f, 10.2f), "Availability", "Ask the agent: when can you move in, how long is the lease, how many other groups came today?", "Availability", RentalAction.None, "", check, 0.3f);
 
         // Back strip: kitchen corner with the stove, bathroom corner with the mirror
-        Hotspot(group, new Vector3(2.6f, y + 1.1f, 9.0f), "Kitchen", "Must-have 2 for you and your partner. Is this kitchen yours or shared? Check the stove works, the fridge space and the cupboards.", "Kitchen", RentalAction.None, "", must, 0.35f);
+        Hotspot(group, new Vector3(14.9f, y + 1.5f, 1.8f), "Kitchen", "Must-have 2 for you and your partner. This unit has its own kitchen bench. Check the stove works, the fridge space and the cupboards.", "Kitchen", RentalAction.None, "", must, 0.35f);
         Hotspot(group, new Vector3(4.7f, y + 1.8f, 10.1f), "Mirror", "Look in the mirror and around it: cracks, loose fixing, steam damage behind it. Bathroom mirrors hide damp.", "Mirror", RentalAction.None, "", check, 0.3f);
-        Hotspot(group, new Vector3(4.2f, y + 0.6f, 11.4f), "Attached bathroom", "Must-have 1 for you and your partner. Is it attached to the bedroom or shared down the hall? Run the shower, check the water pressure and the fan.", "Attached bathroom", RentalAction.None, "", must, 0.35f);
+        Hotspot(group, new Vector3(2.8f, y + 1.1f, 9.0f), "Attached bathroom", "Must-have 1 for you and your partner. Is it attached to the bedroom or shared down the hall? Run the shower, check the water pressure and the fan.", "Attached bathroom", RentalAction.None, "", must, 0.35f);
         Block("Mould patch", new Vector3(1.23f, y + 2.6f, 11.6f), new Vector3(0.03f, 0.9f, 0.7f), new Color(0.12f, 0.16f, 0.1f)).transform.SetParent(group, true);
         Hotspot(group, new Vector3(1.6f, y + 2.6f, 11.3f), "Mould", "Black spots high in the corner. Check ceilings, window frames and behind furniture. Mould means damp, and damp is a health risk. Ask what has been done about it.", "Mould", RentalAction.None, "", warn, 0.3f);
 
@@ -149,9 +149,9 @@ public static class RentalSimBuilder
         Hotspot(h2, new Vector3(-7.2f, y + 1.3f, 10.2f), "Agent - sign in", "You are now recorded as attending. Agents rarely book a place for you just because you liked the listing. They want to see you came to look.", "Signed in with agent", RentalAction.MarkAttended, "", agent, 0.35f);
         Hotspot(h2, new Vector3(-7.2f, y + 0.6f, 10.2f), "Availability", "Ask the agent: when can you move in, how long is the lease, how many other groups came today?", "Availability", RentalAction.None, "", check, 0.3f);
 
-        Hotspot(h2, new Vector3(-16.4f, y + 1.3f, 9.6f), "Kitchen", "Must-have 2 for you and your partner. Is this kitchen yours or shared? Check the stove works, the fridge space and the cupboards.", "Kitchen", RentalAction.None, "", must, 0.35f);
+        Hotspot(h2, new Vector3(-4.3f, y + 1.5f, 6.8f), "Kitchen", "This unit has no kitchen of its own: this is the shared kitchen between the units. That fails one of your must-haves. Check how clean it is and how many people share it.", "Kitchen", RentalAction.None, "", must, 0.35f);
         Hotspot(h2, new Vector3(-15.2f, y + 1.8f, 10.1f), "Mirror", "Look in the mirror and around it: cracks, loose fixing, steam damage behind it. Bathroom mirrors hide damp.", "Mirror", RentalAction.None, "", check, 0.3f);
-        Hotspot(h2, new Vector3(-15.8f, y + 0.6f, 11.4f), "Attached bathroom", "Must-have 1 for you and your partner. Is it attached to the bedroom or shared down the hall? Run the shower, check the water pressure and the fan.", "Attached bathroom", RentalAction.None, "", must, 0.35f);
+        Hotspot(h2, new Vector3(-17.3f, y + 1.1f, 9.0f), "Attached bathroom", "Must-have 1 for you and your partner. Is it attached to the bedroom or shared down the hall? Run the shower, check the water pressure and the fan.", "Attached bathroom", RentalAction.None, "", must, 0.35f);
         Block("Mould patch - house 2", new Vector3(-18.87f, y + 2.6f, 11.6f), new Vector3(0.03f, 0.9f, 0.7f), new Color(0.12f, 0.16f, 0.1f)).transform.SetParent(h2, true);
         Hotspot(h2, new Vector3(-18.5f, y + 2.6f, 11.3f), "Mould", "Black spots high in the corner. Check ceilings, window frames and behind furniture. Mould means damp, and damp is a health risk. Ask what has been done about it.", "Mould", RentalAction.None, "", warn, 0.3f);
 

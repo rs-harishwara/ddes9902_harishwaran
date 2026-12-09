@@ -31,6 +31,10 @@ public static class RentalState
 
     public static void NewRun(float windowSeconds)
     {
+#if UNITY_EDITOR
+        int pr = UnityEditor.EditorPrefs.GetInt("RentalPreviewRun", 0);
+        UnityEditor.EditorPrefs.SetInt("RentalPreviewRun", 0);
+#endif
         targetLevel = Random.Range(2, 7);
         unit = targetLevel + ".0" + Random.Range(1, 5);
         entryFloor = "";
@@ -42,6 +46,9 @@ public static class RentalState
         attended = false; finished = false;
         inspected.Clear();
         runIndex = 1; streetNumber = 0; requiredEntrance = ""; run1Summary = "";
+#if UNITY_EDITOR
+        if (pr == 2) { runIndex = 2; streetNumber = 23; requiredEntrance = "Lobby B"; }
+#endif
     }
 
     public static string Summary()

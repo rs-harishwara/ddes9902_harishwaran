@@ -17,6 +17,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/RentalInspection.unity
     guid: 455ef9ae61c77480490804b1de48a664
+  - enabled: 1
+    path: Assets/__My Project/RentalSim/Scenes/RI_Arrival.unity
+    guid: 0e29861bbdaa14b459904d5ff7d673b7
+  - enabled: 1
+    path: Assets/__My Project/RentalSim/Scenes/RI_Lift.unity
+    guid: 75f47c514b4a2401481c95e3f1de31a8
   m_configObjects:
     com.unity.input.settings: {fileID: 11400000, guid: 9e7be553448fa2546aea5752021cbcf7, type: 2}
     com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: 3c28928f4ba463b408fa3dad31f078ec, type: 2}

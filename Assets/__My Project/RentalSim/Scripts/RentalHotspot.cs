@@ -78,6 +78,11 @@ public class RentalHotspot : MonoBehaviour
             }
         }
 
+        if (action == RentalAction.LiftDown)
+        {
+            RentalState.lastHouseMissing.Clear();
+            foreach (var k in RentalHUD.I.checklistKeys) if (!RentalState.inspected.Contains(k)) RentalState.lastHouseMissing.Add(k);
+        }
         bool firstCollect = !string.IsNullOrEmpty(checklistKey) && RentalState.inspected.Add(checklistKey);
         if (firstCollect) ShowCollected();
         RentalState.Log("hotspot", title);
@@ -104,6 +109,7 @@ public class RentalHotspot : MonoBehaviour
     {
         if (buildingNumber != RentalState.streetNumber)
         {
+            RentalState.wrongBuilding++;
             Penalty();
             RentalState.Log("wrong_building", buildingNumber.ToString());
             RentalHUD.I.Show("Wrong building: No. " + buildingNumber, "This is not the address the agent sent. You walk in, find the wrong units, and walk back out. You lost " + Mathf.RoundToInt(wrongPenalty) + " seconds.", 9);
@@ -111,6 +117,7 @@ public class RentalHotspot : MonoBehaviour
         }
         if (entranceName != RentalState.requiredEntrance)
         {
+            RentalState.wrongEntrance++;
             Penalty();
             RentalState.Log("wrong_entrance", entranceName);
             string why = entranceName == "Car park" ? "The car park lifts here only serve the other tower." : "The " + entranceName + " lifts do not reach Unit " + RentalState.unit + ".";
@@ -118,6 +125,7 @@ public class RentalHotspot : MonoBehaviour
             return;
         }
         RentalState.entryFloor = entranceName == "Car park" ? "B" : "G";
+        RentalState.run2Entrance = entranceName;
         RentalState.liftMode = LiftMode.Up;
         RentalState.Log("entered_building2", buildingNumber + " " + entranceName);
         SceneManager.LoadScene(sceneToLoad);

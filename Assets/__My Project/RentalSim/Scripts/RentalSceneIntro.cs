@@ -30,6 +30,7 @@ public class RentalSceneIntro : MonoBehaviour
     {
         bool showResult = RentalState.finished;
         string result = "";
+        string learnings = showResult ? RentalState.Learnings() : "";
         if (showResult)
         {
             result = (string.IsNullOrEmpty(RentalState.run1Summary) ? "" : "Inspection 1: " + RentalState.run1Summary + "\n") +
@@ -43,7 +44,11 @@ public class RentalSceneIntro : MonoBehaviour
         hud.banner = banner;
         hud.SetChecklist(RentalState.runIndex == 2 && run2ChecklistKeys.Length > 0 ? run2ChecklistKeys : checklistKeys);
         hud.nextStep = RentalState.runIndex == 2 && !string.IsNullOrEmpty(run2NextStep) ? run2NextStep : nextStep;
-        if (showResult) hud.Show("Inspection run complete", result, 20);
+        if (showResult)
+        {
+            RentalState.Log("learnings", learnings.Replace("\n", " | "));
+            hud.ShowPinned("What you learned today", learnings + "\n\nPress Q to put the phone away and try a new day.");
+        }
         else if (RentalState.runIndex == 2 && !string.IsNullOrEmpty(run2IntroTitle)) hud.Show(run2IntroTitle, run2IntroBody, 18);
         else if (!string.IsNullOrEmpty(introTitle)) hud.Show(introTitle, introBody, introSeconds);
         if (showPlanAtStart) hud.ShowPlan(true);

@@ -67,6 +67,13 @@ public class RentalHUD : MonoBehaviour
 
     public bool AllDone() { return checklistKeys != null && checklistKeys.Length > 0 && DoneCount() == checklistKeys.Length; }
 
+    // Keeps the phone up until the player presses Q (used for the end-of-sim learnings).
+    public void ShowPinned(string t, string b)
+    {
+        Show(t, b, 600);
+        raised = true;
+    }
+
     public void Show(string t, string b, float seconds = 9)
     {
         msgTitle = RentalState.Fill(t); msgBody = RentalState.Fill(b);
@@ -83,6 +90,7 @@ public class RentalHUD : MonoBehaviour
             RentalState.Log("plan_recheck", "-20s");
         }
         planUntil = Time.unscaledTime + 8;
+        if (!free) RentalState.planChecks++;
         raiseUntil = Time.unscaledTime + 6f;
     }
 

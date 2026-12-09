@@ -6,9 +6,9 @@ public class RentalSign : MonoBehaviour
 {
     [TextArea(3, 8)] public string template = "Unit {UNIT} - Level {LEVEL}";
     public bool faceCamera = false;
-    TextMeshPro tmp;
+    TMP_Text tmp;
 
-    void Start() { tmp = GetComponent<TextMeshPro>(); Refresh(); }
+    void Start() { tmp = GetComponent<TMP_Text>(); Refresh(); }
     public void Refresh() { if (tmp != null) tmp.text = RentalState.Fill(template); }
 
     float nextRefresh = 0;

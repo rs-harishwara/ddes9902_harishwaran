@@ -26,6 +26,7 @@ public static class RentalSimBuilder
     [MenuItem("Rental Sim/Build everything")]
     public static void BuildEverything()
     {
+        if (EditorApplication.isPlaying) { Directory.CreateDirectory("Builds"); File.WriteAllText("Builds/builder_log.txt", "SKIPPED (Play mode is on) " + System.DateTime.Now); Debug.LogError("Rental Sim: stop Play mode first."); return; }
         try { BuildEverythingInner(); File.WriteAllText("Builds/builder_log.txt", "OK " + System.DateTime.Now); }
         catch (System.Exception e) { Directory.CreateDirectory("Builds"); File.WriteAllText("Builds/builder_log.txt", "FAILED " + e); Debug.LogException(e); }
     }
@@ -131,6 +132,11 @@ public static class RentalSimBuilder
 
         foreach (var hs in group.GetComponentsInChildren<RentalHotspot>(true))
             if (hs.title != "What is this?") hs.onlyRun = 1;
+        // Your door boards: link them to the game so they always match the plan and the lift.
+        HideBoard("home sign 3 (7)");   // number "15" above house 1's door - removed, it clashed with the plan
+        HideBoard("home sign 3 (6)");   // number "17" above house 2's door - removed
+        LinkBoard("home sign 3 (9)", "Building to inspect:\nUnit {UNIT}, Level {LEVEL}");
+
         // Second inspection now happens in its own scene (RI_Unit2) with a different layout.
         // Green arrows from the living room to the lift marker, shown when done or time is short.
         intro.exitGuide = ExitGuide(group, new[] {
@@ -314,6 +320,34 @@ public static class RentalSimBuilder
         intro.startsNewRun = false;
         intro.exitGuide = ExitGuide(null, new[] { new Vector3(0, 0, 4), new Vector3(0, 0, 0.5f), new Vector3(0, 0, -3.5f), new Vector3(0, 0, -6.2f), new Vector3(-1.4f, 0, -7.8f) });
         EditorSceneManager.SaveScene(scene, Unit2Scene);
+    }
+
+    static void HideBoard(string name)
+    {
+        foreach (var t in Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (t.gameObject.name != name || t.gameObject.scene != SceneManager.GetActiveScene()) continue;
+            var s = t.GetComponent<RentalSign>(); if (s != null) Object.DestroyImmediate(s);
+            t.gameObject.SetActive(false);
+            EditorUtility.SetDirty(t.gameObject);
+            Debug.Log("Rental Sim: board '" + name + "' hidden");
+            return;
+        }
+    }
+
+    static void LinkBoard(string name, string template)
+    {
+        foreach (var t in Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (t.gameObject.name != name || t.gameObject.scene != SceneManager.GetActiveScene()) continue;
+            var s = t.GetComponent<RentalSign>();
+            if (s == null) s = t.gameObject.AddComponent<RentalSign>();
+            s.template = template;
+            EditorUtility.SetDirty(t.gameObject);
+            Debug.Log("Rental Sim: board '" + name + "' now shows " + template);
+            return;
+        }
+        Debug.LogWarning("Rental Sim: board '" + name + "' not found");
     }
 
     // Flat green chevrons on the floor, each pointing to the next point, with a LIFT label at the end.

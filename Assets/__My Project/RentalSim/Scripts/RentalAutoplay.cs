@@ -127,6 +127,12 @@ public class RentalAutoplay : MonoBehaviour
         yield return Press(l1.ToString());
         yield return WaitScene("RentalInspection");
         Check(RentalState.unit == u1 && RentalState.runIndex == 1, "inside house 1, Unit " + u1);
+        yield return new WaitForSecondsRealtime(0.4f);
+        Check(GameObject.Find("home sign 3 (7)") == null && GameObject.Find("home sign 3 (6)") == null, "door numbers 15 and 17 are removed");
+        foreach (var t in FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None))
+        {
+            if (t.gameObject.name == "home sign 3 (9)") Check(t.text.Contains("Unit " + u1 + ", Level " + l1), "'Building to inspect' board shows Unit " + u1 + ", Level " + l1);
+        }
         yield return CollectHouse(1);
 
         yield return WaitScene("RI_Lift");
@@ -160,6 +166,13 @@ public class RentalAutoplay : MonoBehaviour
 
         yield return WaitScene("RI_Lift");
         string s1 = RentalState.run1Summary, s2 = RentalState.Summary();
+        string learn = RentalState.Learnings();
+        Note("Learnings:\n" + learn);
+        Check(learn.Contains("1 wrong building(s), 1 wrong entrance(s)"), "learnings count the wrong building and wrong entrance");
+        Check(learn.Contains("Exits: 1 wrong exit floor"), "learnings count the wrong exit floor");
+        Check(learn.Contains("Levels: 1 wrong level"), "learnings count the wrong level");
+        Check(learn.Contains("house 1 all checked; house 2 all checked"), "learnings list checks for each house");
+        Check(learn.Contains("Apply for house 1"), "learnings give the house decision");
         yield return Press(exit2);
         Check(RentalState.finished, "finished flag set after exiting building 2 at " + exit2);
         yield return WaitScene("RI_Arrival");

@@ -29,5 +29,6 @@ public static class RentalPreview
     [MenuItem("Rental Sim/Preview/Street 2")] static void C() { Play(R + "RI_Street2.unity", 2); }
     [MenuItem("Rental Sim/Preview/House 1 arrival")] static void D() { Play("Assets/RentalInspection.unity", 1); }
     [MenuItem("Rental Sim/Preview/House 2 arrival")] static void E() { Play("Assets/RentalInspection.unity", 2); }
+    [MenuItem("Rental Sim/Preview/Unit 2 (new layout)")] static void F() { Play(R + "RI_Unit2.unity", 2); }
     [MenuItem("Rental Sim/Preview/Stop")] static void S() { EditorApplication.isPlaying = false; }
 }

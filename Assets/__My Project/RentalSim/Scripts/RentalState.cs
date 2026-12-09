@@ -23,6 +23,11 @@ public static class RentalState
     public static int streetNumber = 0;            // second listing: building number
     public static string requiredEntrance = "";    // second listing: "Lobby A", "Lobby B" or "Car park"
     public static string run1Summary = "";
+    public static int level2 = 0;      // second inspection, planned at the start
+    public static string unit2 = "";
+    public static int checklistTotal = 0;
+    public static int planLevel1 = 0;      // first inspection, kept for the plan after run 2 starts
+    public static string planUnit1 = "";
     public static readonly int[] StreetNumbers = { 19, 23, 27 };
     public static readonly string[] Entrances = { "Lobby A", "Lobby B", "Car park" };
 
@@ -45,16 +50,20 @@ public static class RentalState
         wrongFloorsUp = 0; wrongFloorsDown = 0;
         attended = false; finished = false;
         inspected.Clear();
-        runIndex = 1; streetNumber = 0; requiredEntrance = ""; run1Summary = "";
+        runIndex = 1; run1Summary = "";
+        do { level2 = Random.Range(2, 7); } while (level2 == targetLevel);
+        unit2 = level2 + ".0" + Random.Range(1, 5);
+        streetNumber = StreetNumbers[Random.Range(0, StreetNumbers.Length)];
+        requiredEntrance = Entrances[Random.Range(0, Entrances.Length)];
 #if UNITY_EDITOR
-        if (pr == 2) { runIndex = 2; streetNumber = 23; requiredEntrance = "Lobby B"; }
+        if (pr == 2) { runIndex = 2; targetLevel = level2; unit = unit2; }
 #endif
     }
 
     public static string Summary()
     {
         return "Wrong floors up: " + wrongFloorsUp + "   down: " + wrongFloorsDown +
-               "   Checks: " + inspected.Count + "/11   Signed in: " + (attended ? "yes" : "NO") +
+               "   Checks: " + inspected.Count + "/" + checklistTotal + "   Signed in: " + (attended ? "yes" : "NO") +
                "   Time left: " + Mathf.CeilToInt(secondsLeft) + "s";
     }
 
@@ -62,13 +71,11 @@ public static class RentalState
     public static void StartSecondListing(float windowSeconds)
     {
         run1Summary = Summary();
+        planLevel1 = targetLevel; planUnit1 = unit;
         Log("run1_complete", run1Summary);
         runIndex = 2;
-        int oldLevel = targetLevel;
-        do { targetLevel = Random.Range(2, 7); } while (targetLevel == oldLevel);
-        unit = targetLevel + ".0" + Random.Range(1, 5);
-        streetNumber = StreetNumbers[Random.Range(0, StreetNumbers.Length)];
-        requiredEntrance = Entrances[Random.Range(0, Entrances.Length)];
+        targetLevel = level2;
+        unit = unit2;
         entryFloor = "";
         liftMode = LiftMode.Up;
         secondsLeft = windowSeconds; timerRunning = windowSeconds > 0; windowClosed = false;
@@ -82,8 +89,19 @@ public static class RentalState
         return s.Replace("{LEVEL}", targetLevel.ToString())
                 .Replace("{UNIT}", unit)
                 .Replace("{ENTRY}", EntryName(entryFloor))
+                .Replace("{UNIT2}", unit2)
+                .Replace("{LEVEL2}", level2.ToString())
                 .Replace("{STREET}", streetNumber.ToString())
                 .Replace("{ENTRANCE}", requiredEntrance);
+    }
+
+    public static string PlanText()
+    {
+        int l1 = runIndex == 1 ? targetLevel : planLevel1;
+        string u1 = runIndex == 1 ? unit : planUnit1;
+        return "1) This building: Unit " + u1 + ", Level " + l1 + ". Enter by street door (G) or car park (B) - remember which.\n" +
+               "2) No. " + streetNumber + " Anzac St, " + requiredEntrance + " entrance: Unit " + unit2 + ", Level " + level2 + ".\n" +
+               "Must-haves: attached bathroom + own kitchen.";
     }
 
     public static string EntryName(string f)

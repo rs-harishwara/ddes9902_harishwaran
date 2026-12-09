@@ -22,6 +22,8 @@ public class RentalHotspot : MonoBehaviour
     public float wrongPenalty = 30;
     [Tooltip("Optional label above the marker; gets a tick when collected.")]
     public TextMeshPro label;
+    [Tooltip("0 = always. 1 or 2 = only during that inspection.")]
+    public int onlyRun = 0;
     float lastClick = -10;
     bool warnedLeaving = false;
 
@@ -34,6 +36,7 @@ public class RentalHotspot : MonoBehaviour
 
     void Start()
     {
+        if (onlyRun != 0 && onlyRun != RentalState.runIndex) { transform.parent.gameObject.SetActive(false); return; }
         if (!string.IsNullOrEmpty(checklistKey) && RentalState.inspected.Contains(checklistKey)) ShowCollected();
     }
 

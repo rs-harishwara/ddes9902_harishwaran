@@ -16,6 +16,15 @@ public class RentalSceneIntro : MonoBehaviour
     [TextArea(3, 8)] public string run2IntroBody = "";
     [Tooltip("Where the player starts on the second inspection, e.g. outside house 2.")]
     public Transform run2Spawn;
+    public string[] run2ChecklistKeys = new string[0];
+    [Tooltip("Guide line shown at the top when this scene has no checklist.")]
+    public string nextStep = "";
+    public string run2NextStep = "";
+    public float introSeconds = 14;
+    [Tooltip("Arrows to the lift. Shown once every check is collected or under a minute is left.")]
+    public GameObject exitGuide;
+    [Tooltip("Show today's plan on the phone when this scene starts (free to read).")]
+    public bool showPlanAtStart = false;
 
     void Start()
     {
@@ -32,11 +41,24 @@ public class RentalSceneIntro : MonoBehaviour
 
         var hud = RentalHUD.I;
         hud.banner = banner;
-        hud.checklistKeys = checklistKeys;
+        hud.SetChecklist(RentalState.runIndex == 2 && run2ChecklistKeys.Length > 0 ? run2ChecklistKeys : checklistKeys);
+        hud.nextStep = RentalState.runIndex == 2 && !string.IsNullOrEmpty(run2NextStep) ? run2NextStep : nextStep;
         if (showResult) hud.Show("Inspection run complete", result, 20);
         else if (RentalState.runIndex == 2 && !string.IsNullOrEmpty(run2IntroTitle)) hud.Show(run2IntroTitle, run2IntroBody, 18);
-        else if (!string.IsNullOrEmpty(introTitle)) hud.Show(introTitle, introBody, 14);
+        else if (!string.IsNullOrEmpty(introTitle)) hud.Show(introTitle, introBody, introSeconds);
+        if (showPlanAtStart) hud.ShowPlan(true);
+        if (exitGuide != null) exitGuide.SetActive(false);
         RentalState.Log("scene_start", gameObject.scene.name);
+    }
+
+    void Update()
+    {
+        if (exitGuide == null || exitGuide.activeSelf) return;
+        if (RentalHUD.I.AllDone() || (RentalState.timerRunning && RentalState.secondsLeft < 60))
+        {
+            exitGuide.SetActive(true);
+            RentalState.Log("exit_guide_shown", RentalHUD.I.AllDone() ? "all checks" : "time low");
+        }
     }
 
     static void MovePlayer(Transform to)

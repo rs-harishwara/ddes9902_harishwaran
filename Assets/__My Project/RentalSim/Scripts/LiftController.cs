@@ -7,6 +7,7 @@ public class LiftController : MonoBehaviour
 {
     public TextMeshPro display;
     public string unitScene = "RentalInspection";
+    public string unit2Scene = "RI_Unit2";
     public string arrivalScene = "RI_Arrival";
     public string secondStreetScene = "RI_Street2";
     public float secondWindowSeconds = 240;
@@ -19,7 +20,8 @@ public class LiftController : MonoBehaviour
         if (RentalState.targetLevel == 0) RentalState.NewRun(240);
         if (string.IsNullOrEmpty(RentalState.entryFloor)) RentalState.entryFloor = "G";
         RentalHUD.I.banner = "Lift - floor memory check";
-        RentalHUD.I.checklistKeys = new string[0];
+        RentalHUD.I.SetChecklist(new string[0]);
+        RentalHUD.I.nextStep = RentalState.liftMode == LiftMode.Up ? "Next: press the level of inspection " + RentalState.runIndex : "Next: get out at the floor you came in from";
         if (RentalState.liftMode == LiftMode.Up)
         {
             SetDisplay("GOING UP\nWhich level is the inspection on?");
@@ -85,7 +87,7 @@ public class LiftController : MonoBehaviour
         RentalHUD.I.Show("Wrong floor: " + where, why + " You lost " + Mathf.RoundToInt(wrongFloorPenalty) + " seconds of the inspection window going back.", 8);
     }
 
-    void GoUnit() { SceneManager.LoadScene(unitScene); }
+    void GoUnit() { SceneManager.LoadScene(RentalState.runIndex == 2 ? unit2Scene : unitScene); }
     void GoArrival() { SceneManager.LoadScene(arrivalScene); }
     void GoStreet2() { SceneManager.LoadScene(secondStreetScene); }
 }

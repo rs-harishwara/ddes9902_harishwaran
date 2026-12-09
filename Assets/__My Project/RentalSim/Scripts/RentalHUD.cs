@@ -20,9 +20,49 @@ public class RentalHUD : MonoBehaviour
 
     public string banner = "";
     public string[] checklistKeys = new string[0];
+    [Tooltip("Shown under the banner the whole time. Inside a house it is worked out from the checklist.")]
+    public string nextStep = "";
+    bool announcedDone = false;
+
+    public void SetChecklist(string[] keys)
+    {
+        checklistKeys = keys ?? new string[0];
+        RentalState.checklistTotal = checklistKeys.Length;
+        announcedDone = false;
+    }
+
+    int DoneCount()
+    {
+        int n = 0;
+        foreach (var k in checklistKeys) if (RentalState.inspected.Contains(k)) n++;
+        return n;
+    }
+
+    string CurrentStep()
+    {
+        if (checklistKeys != null && checklistKeys.Length > 0)
+        {
+            int d = DoneCount();
+            if (d < checklistKeys.Length) return "Next: find the glowing markers and collect your checks (" + d + "/" + checklistKeys.Length + ")";
+            return RentalState.runIndex == 1
+                ? "Next: all checks done - leave by the red lift marker outside the door for inspection 2"
+                : "Next: all checks done - leave by the red lift marker outside the door to finish";
+        }
+        return RentalState.Fill(nextStep);
+    }
     string msgTitle = "", msgBody = "";
     float msgUntil = 0;
-    GUIStyle box, title, body, small;
+    float planUntil = 0;
+    bool raised = false;
+
+    // ---- In-world phone (diegetic UI): a 3D phone held in front of the player's camera ----
+    Transform phone;
+    TMPro.TextMeshPro screen;
+    Camera phoneCam;
+    static readonly Vector3 LoweredPos = new Vector3(0.2f, -0.24f, 0.55f);
+    static readonly Vector3 RaisedPos = new Vector3(0f, -0.03f, 0.5f);
+
+    public bool AllDone() { return checklistKeys != null && checklistKeys.Length > 0 && DoneCount() == checklistKeys.Length; }
 
     public void Show(string t, string b, float seconds = 9)
     {
@@ -30,8 +70,27 @@ public class RentalHUD : MonoBehaviour
         msgUntil = Time.unscaledTime + seconds;
     }
 
+    // Shows today's plan on the phone. After the player has entered the first building it costs time.
+    public void ShowPlan(bool free)
+    {
+        if (!free && RentalState.timerRunning && !RentalState.windowClosed)
+        {
+            RentalState.secondsLeft = Mathf.Max(0, RentalState.secondsLeft - 20);
+            RentalState.Log("plan_recheck", "-20s");
+        }
+        planUntil = Time.unscaledTime + 8;
+    }
+
     void Update()
     {
+        if (!announcedDone && AllDone())
+        {
+            announcedDone = true;
+            RentalState.Log("checklist_complete", RentalState.runIndex.ToString());
+            Show("Inspection " + RentalState.runIndex + " checked", RentalState.runIndex == 1
+                ? "You collected every check. Follow the green arrows out of the front door to the red lift marker. Your second inspection is the one from this morning's plan - do you still remember the address, entrance and level?"
+                : "You collected every check. Follow the green arrows to the red lift marker and get off at the floor matching the entrance you used.", 12);
+        }
         if (RentalState.timerRunning && !RentalState.windowClosed)
         {
             RentalState.secondsLeft -= Time.deltaTime;
@@ -43,59 +102,95 @@ public class RentalHUD : MonoBehaviour
                 Show("Inspection closed", "The 15 minute open time is over and the agent has locked up. If you were not inside in time you have missed this place and must wait for the next open slot.", 15);
             }
         }
-    }
 
-    void Styles()
-    {
-        if (box != null) return;
-        var tex = new Texture2D(1, 1); tex.SetPixel(0, 0, new Color(0, 0, 0, 0.78f)); tex.Apply();
-        box = new GUIStyle(GUI.skin.box); box.normal.background = tex;
-        title = new GUIStyle(GUI.skin.label) { fontSize = 26, fontStyle = FontStyle.Bold, wordWrap = true };
-        title.normal.textColor = Color.white;
-        body = new GUIStyle(GUI.skin.label) { fontSize = 20, wordWrap = true };
-        body.normal.textColor = Color.white;
-        small = new GUIStyle(body) { fontSize = 17 };
-    }
-
-    void OnGUI()
-    {
-        Styles();
-        float s = Screen.height / 720f;
-        GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1));
-        float w = Screen.width / s;
-
-        if (!string.IsNullOrEmpty(banner))
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null)
         {
-            GUI.Box(new Rect(10, 10, 560, 44), GUIContent.none, box);
-            GUI.Label(new Rect(20, 16, 540, 34), RentalState.Fill(banner), small);
+            if (kb.qKey.wasPressedThisFrame) { raised = !raised; msgUntil = 0; planUntil = 0; }
+            if (kb.pKey.wasPressedThisFrame) ShowPlan(string.IsNullOrEmpty(RentalState.entryFloor));
         }
+        UpdatePhone();
+    }
 
+    void BuildPhone(Camera cam)
+    {
+        phoneCam = cam;
+        var root = new GameObject("Phone (held)");
+        root.layer = 2; // Ignore Raycast, so the phone never blocks clicks
+        phone = root.transform;
+        phone.SetParent(cam.transform, false);
+        phone.localPosition = LoweredPos;
+        phone.localRotation = Quaternion.Euler(-8, 0, 0);
+
+        var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Destroy(body.GetComponent<Collider>());
+        body.layer = 2;
+        body.transform.SetParent(phone, false);
+        body.transform.localScale = new Vector3(0.21f, 0.38f, 0.014f);
+        body.GetComponent<Renderer>().material.color = new Color(0.05f, 0.05f, 0.07f);
+
+        var scr = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Destroy(scr.GetComponent<Collider>());
+        scr.layer = 2;
+        scr.transform.SetParent(phone, false);
+        scr.transform.localPosition = new Vector3(0, 0, -0.0075f);
+        scr.transform.localScale = new Vector3(0.195f, 0.355f, 0.001f);
+        scr.GetComponent<Renderer>().material.color = new Color(0.1f, 0.13f, 0.2f);
+
+        var t = new GameObject("Screen text");
+        t.layer = 2;
+        t.transform.SetParent(phone, false);
+        t.transform.localPosition = new Vector3(0, 0, -0.009f);
+        screen = t.AddComponent<TMPro.TextMeshPro>();
+        screen.rectTransform.sizeDelta = new Vector2(0.18f, 0.34f);
+        screen.enableAutoSizing = true;
+        screen.fontSizeMin = 0.05f; screen.fontSizeMax = 0.16f;
+        screen.alignment = TMPro.TextAlignmentOptions.TopLeft;
+        screen.textWrappingMode = TMPro.TextWrappingModes.Normal;
+        screen.color = Color.white;
+    }
+
+    void UpdatePhone()
+    {
+        var cam = Camera.main;
+        if (cam == null) return;
+        if (phone == null || phoneCam != cam) { if (phone != null) Destroy(phone.gameObject); BuildPhone(cam); }
+
+        bool showMsg = Time.unscaledTime < msgUntil;
+        bool showPlan = Time.unscaledTime < planUntil;
+        bool up = raised || showMsg || showPlan;
+        phone.localPosition = Vector3.Lerp(phone.localPosition, up ? RaisedPos : LoweredPos, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
+        screen.text = ScreenText(showMsg, showPlan);
+    }
+
+    string ScreenText(bool showMsg, bool showPlan)
+    {
+        var sb = new System.Text.StringBuilder();
         if (RentalState.timerRunning)
         {
             int sec = Mathf.CeilToInt(RentalState.secondsLeft);
-            GUI.Box(new Rect(w - 250, 10, 240, 44), GUIContent.none, box);
-            var c = small.normal.textColor;
-            small.normal.textColor = RentalState.windowClosed ? Color.red : (sec < 30 ? Color.yellow : Color.white);
-            GUI.Label(new Rect(w - 240, 16, 230, 34), RentalState.windowClosed ? "Inspection CLOSED" : "Open for " + (sec / 60) + ":" + (sec % 60).ToString("00"), small);
-            small.normal.textColor = c;
+            string col = RentalState.windowClosed ? "#FF5555" : (sec < 60 ? "#FFD84D" : "#9CFF9C");
+            sb.Append("<color=" + col + "><b>" + (RentalState.windowClosed ? "INSPECTION CLOSED" : "Open for " + (sec / 60) + ":" + (sec % 60).ToString("00")) + "</b></color>\n");
         }
+        if (!string.IsNullOrEmpty(banner)) sb.Append("<size=80%>" + RentalState.Fill(banner) + "</size>\n");
+        sb.Append("<size=75%><color=#FFD27A>" + CurrentStep() + "</color></size>\n\n");
 
-        if (checklistKeys != null && checklistKeys.Length > 0)
+        if (showPlan)
         {
-            float h = 34 + checklistKeys.Length * 26;
-            GUI.Box(new Rect(10, 64, 250, h), GUIContent.none, box);
-            GUI.Label(new Rect(20, 68, 230, 26), "Inspection checklist", small);
-            for (int i = 0; i < checklistKeys.Length; i++)
-                GUI.Label(new Rect(20, 96 + i * 26, 230, 26), (RentalState.inspected.Contains(checklistKeys[i]) ? "[x] " : "[  ] ") + checklistKeys[i], small);
+            sb.Append("<b>TODAY'S PLAN</b>\n<size=85%>" + RentalState.PlanText() + "</size>");
         }
-
-        if (Time.unscaledTime < msgUntil)
+        else if (showMsg)
         {
-            float pw = Mathf.Min(900, w - 40);
-            var r = new Rect((w - pw) / 2, 720 - 250, pw, 230);
-            GUI.Box(r, GUIContent.none, box);
-            GUI.Label(new Rect(r.x + 20, r.y + 12, pw - 40, 40), msgTitle, title);
-            GUI.Label(new Rect(r.x + 20, r.y + 56, pw - 40, 170), msgBody, body);
+            sb.Append("<b>" + msgTitle + "</b>\n<size=85%>" + msgBody + "</size>");
         }
+        else if (checklistKeys != null && checklistKeys.Length > 0)
+        {
+            sb.Append("<b>House " + RentalState.runIndex + " checklist</b>\n<size=85%>");
+            foreach (var k in checklistKeys)
+                sb.Append(RentalState.inspected.Contains(k) ? "<color=#7CFC7C>✓ " + k + "</color>\n" : "□ " + k + "\n");
+            sb.Append("</size>");
+        }
+        sb.Append("\n<size=60%><color=#AAAAAA>Q phone up/down   P plan" + (string.IsNullOrEmpty(RentalState.entryFloor) ? "" : " (-20s)") + "</color></size>");
+        return sb.ToString();
     }
 }

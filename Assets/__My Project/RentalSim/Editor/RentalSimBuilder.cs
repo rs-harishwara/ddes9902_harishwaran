@@ -17,9 +17,11 @@ public static class RentalSimBuilder
     const string ArrivalScene = Root + "/Scenes/RI_Arrival.unity";
     const string LiftScene = Root + "/Scenes/RI_Lift.unity";
     const string Street2Scene = Root + "/Scenes/RI_Street2.unity";
+    const string Unit2Scene = Root + "/Scenes/RI_Unit2.unity";
     const string GroupName = "==== RENTAL SIM (move these markers) ====";
 
-    static readonly string[] Checklist = { "Attached bathroom", "Kitchen", "Mould", "Lights", "Mirror", "Windows", "View", "Beds", "Your needs", "Availability", "Signed in with agent" };
+    static readonly string[] Checklist = { "Attached bathroom", "Kitchen", "Mould", "Lights", "Mirror", "Windows", "Beds", "Your needs", "Availability", "Signed in with agent" };
+    static readonly string[] Checklist2 = { "Bathroom", "Shared kitchen", "Storage", "Windows", "View", "Beds", "Noise", "Availability", "Signed in with agent" };
 
     [MenuItem("Rental Sim/Build everything")]
     public static void BuildEverything()
@@ -40,7 +42,8 @@ public static class RentalSimBuilder
         BuildArrival();
         BuildLift();
         BuildStreet2();
-        AddToBuildSettings(original, ArrivalScene, LiftScene, Street2Scene);
+        BuildUnit2();
+        AddToBuildSettings(original, ArrivalScene, LiftScene, Street2Scene, Unit2Scene);
         if (!string.IsNullOrEmpty(original)) EditorSceneManager.OpenScene(original, OpenSceneMode.Single);
         Debug.Log("Rental Sim: build finished OK. Scenes: " + ArrivalScene + " and " + LiftScene);
     }
@@ -85,6 +88,8 @@ public static class RentalSimBuilder
         spawn2.position = new Vector3(-6.5f, FloorY + 0.05f, 16.5f);
         spawn2.rotation = Quaternion.Euler(0, 180, 0);
         intro.run2Spawn = spawn2;
+        intro.run2ChecklistKeys = Checklist2;
+        intro.run2IntroBody = "You found the right building and entrance. Unit {UNIT} is the door in front of you. This house has a different checklist. Collect every check before the time runs out, then leave by the floor matching the entrance you used.";
 
         Color must = new Color(1f, 0.5f, 0.8f), check = new Color(0.2f, 0.7f, 1f), warn = new Color(0.55f, 0.75f, 0.25f), go2 = new Color(1f, 0.4f, 0.3f), agent = new Color(0.3f, 0.9f, 0.4f);
         float y = FloorY;
@@ -120,11 +125,17 @@ public static class RentalSimBuilder
 
         // Living room (TV, dining table)
         Block("Window - living", new Vector3(14.6f, y + 2.0f, -1.77f), new Vector3(2.2f, 1.4f, 0.05f), new Color(0.6f, 0.85f, 1f)).transform.SetParent(group, true);
-        Hotspot(group, new Vector3(14.6f, y + 2.0f, -1.4f), "View", "What do you look out on? Which way does it face for sun? Can you hear the street with the window open?", "View", RentalAction.None, "", check, 0.35f);
+        // (View is checked in house 2)
         Hotspot(group, new Vector3(11.5f, y + 3.3f, 1.0f), "Lights", "Flick every switch. Do all the lights work? Is there enough daylight, or will you need lamps on all day?", "Lights", RentalAction.None, "", new Color(1f, 0.95f, 0.6f), 0.3f);
         Hotspot(group, new Vector3(12.0f, y + 1.5f, 2.7f), "Your needs", "Does it fit how the two of you live? Laundry, internet, heating and cooling, transport, and the total weekly cost.", "Your needs", RentalAction.None, "", check, 0.35f);
 
-        PlaceHouseTwo(group, y, must, check, warn, agent);
+        foreach (var hs in group.GetComponentsInChildren<RentalHotspot>(true))
+            if (hs.title != "What is this?") hs.onlyRun = 1;
+        // Second inspection now happens in its own scene (RI_Unit2) with a different layout.
+        // Green arrows from the living room to the lift marker, shown when done or time is short.
+        intro.exitGuide = ExitGuide(group, new[] {
+            new Vector3(12f, y, 3.5f), new Vector3(15.2f, y, 5.2f), new Vector3(15.2f, y, 9.0f),
+            new Vector3(15.2f, y, 12.8f), new Vector3(14.4f, y, 15.0f) });
 
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         Debug.Log("Rental Sim: checks placed in the unit rooms.");
@@ -146,26 +157,20 @@ public static class RentalSimBuilder
             a.transform.position = new Vector3(-6.2f, y, 9.6f);
             a.transform.rotation = Quaternion.Euler(0, 0, 0);
         }
-        Hotspot(h2, new Vector3(-7.2f, y + 1.3f, 10.2f), "Agent - sign in", "You are now recorded as attending. Agents rarely book a place for you just because you liked the listing. They want to see you came to look.", "Signed in with agent", RentalAction.MarkAttended, "", agent, 0.35f);
-        Hotspot(h2, new Vector3(-7.2f, y + 0.6f, 10.2f), "Availability", "Ask the agent: when can you move in, how long is the lease, how many other groups came today?", "Availability", RentalAction.None, "", check, 0.3f);
-
-        Hotspot(h2, new Vector3(-4.3f, y + 1.5f, 6.8f), "Kitchen", "This unit has no kitchen of its own: this is the shared kitchen between the units. That fails one of your must-haves. Check how clean it is and how many people share it.", "Kitchen", RentalAction.None, "", must, 0.35f);
-        Hotspot(h2, new Vector3(-15.2f, y + 1.8f, 10.1f), "Mirror", "Look in the mirror and around it: cracks, loose fixing, steam damage behind it. Bathroom mirrors hide damp.", "Mirror", RentalAction.None, "", check, 0.3f);
-        Hotspot(h2, new Vector3(-17.3f, y + 1.1f, 9.0f), "Attached bathroom", "Must-have 1 for you and your partner. Is it attached to the bedroom or shared down the hall? Run the shower, check the water pressure and the fan.", "Attached bathroom", RentalAction.None, "", must, 0.35f);
-        Block("Mould patch - house 2", new Vector3(-18.87f, y + 2.6f, 11.6f), new Vector3(0.03f, 0.9f, 0.7f), new Color(0.12f, 0.16f, 0.1f)).transform.SetParent(h2, true);
-        Hotspot(h2, new Vector3(-18.5f, y + 2.6f, 11.3f), "Mould", "Black spots high in the corner. Check ceilings, window frames and behind furniture. Mould means damp, and damp is a health risk. Ask what has been done about it.", "Mould", RentalAction.None, "", warn, 0.3f);
-
-        Hotspot(h2, new Vector3(-17.2f, y + 0.9f, 2.8f), "Beds", "Does a double bed fit with room to walk round it? Is there storage, does the door close, is it quiet?", "Beds", RentalAction.None, "", check, 0.35f);
+        Hotspot(h2, new Vector3(-7.2f, y + 1.3f, 10.2f), "Agent - sign in", "You are now recorded as attending this second inspection. Turning up to both is what gets your application looked at.", "Signed in with agent", RentalAction.MarkAttended, "", agent, 0.35f);
+        Hotspot(h2, new Vector3(-7.2f, y + 0.6f, 10.2f), "Availability", "Ask the agent: when can you move in, and is the price the same as the first place?", "Availability", RentalAction.None, "", check, 0.3f);
+        Hotspot(h2, new Vector3(-17.3f, y + 1.1f, 9.0f), "Bathroom", "Is this bathroom attached to the bedroom, or do you walk through the living room to get here? Check the shower and the fan.", "Bathroom", RentalAction.None, "", must, 0.35f);
+        Hotspot(h2, new Vector3(-4.3f, y + 1.5f, 6.8f), "Shared kitchen", "This unit has no kitchen of its own: this is the kitchen shared between the units. That fails one of your must-haves. How clean is it, and how many people share it?", "Shared kitchen", RentalAction.None, "", must, 0.35f);
+        Hotspot(h2, new Vector3(-10.5f, y + 1.6f, 9.3f), "Storage", "Open the wardrobe. Is there room for two people's clothes, a suitcase and a vacuum?", "Storage", RentalAction.None, "", check, 0.3f);
+        Hotspot(h2, new Vector3(-17.2f, y + 0.9f, 2.8f), "Beds", "Does a double bed fit with room to walk round it? Is the bedroom away from the shared kitchen noise?", "Beds", RentalAction.None, "", check, 0.35f);
         Block("Window - bedroom - house 2", new Vector3(-16.6f, y + 2.0f, -1.77f), new Vector3(1.8f, 1.2f, 0.05f), new Color(0.6f, 0.85f, 1f)).transform.SetParent(h2, true);
-        Hotspot(h2, new Vector3(-16.6f, y + 2.0f, -1.4f), "Windows", "Do they open and lock? Any drafts, condensation or broken seals? Are there screens and blinds?", "Windows", RentalAction.None, "", check, 0.3f);
-
+        Hotspot(h2, new Vector3(-16.6f, y + 2.0f, -1.4f), "Windows", "Do they open and lock? Any drafts, condensation or broken seals?", "Windows", RentalAction.None, "", check, 0.3f);
         Block("Window - living - house 2", new Vector3(-7.0f, y + 2.0f, -1.77f), new Vector3(2.2f, 1.4f, 0.05f), new Color(0.6f, 0.85f, 1f)).transform.SetParent(h2, true);
-        Hotspot(h2, new Vector3(-7.0f, y + 2.0f, -1.4f), "View", "What do you look out on? Which way does it face for sun? Can you hear the street with the window open?", "View", RentalAction.None, "", check, 0.35f);
-        Hotspot(h2, new Vector3(-9.0f, y + 3.3f, 1.0f), "Lights", "Flick every switch. Do all the lights work? Is there enough daylight, or will you need lamps on all day?", "Lights", RentalAction.None, "", new Color(1f, 0.95f, 0.6f), 0.3f);
-        Hotspot(h2, new Vector3(-9.9f, y + 1.3f, 2.9f), "Your needs", "Does it fit how the two of you live? Laundry, internet, heating and cooling, transport, and the total weekly cost.", "Your needs", RentalAction.None, "", check, 0.35f);
-        Hotspot(h2, new Vector3(-8.5f, y + 1.4f, 15.6f), "Leave - take the lift down", "Remember which floor you came in from.", "", RentalAction.LiftDown, "RI_Lift", new Color(1f, 0.4f, 0.3f), 0.4f);
+        Hotspot(h2, new Vector3(-7.0f, y + 2.0f, -1.4f), "View", "What do you look out on? Which way does it face for sun? Compare it with the first place.", "View", RentalAction.None, "", check, 0.35f);
+        Hotspot(h2, new Vector3(-5.8f, y + 1.6f, 3.0f), "Noise", "Put your ear to this wall: the shared kitchen is right behind it. Can you hear people cooking and talking?", "Noise", RentalAction.None, "", warn, 0.3f);
+        Hotspot(h2, new Vector3(-8.5f, y + 1.4f, 15.6f), "Leave - take the lift down", "Get out at the floor that matches the entrance you used.", "", RentalAction.LiftDown, "RI_Lift", new Color(1f, 0.4f, 0.3f), 0.4f);
+        foreach (var hs in h2.GetComponentsInChildren<RentalHotspot>(true)) hs.onlyRun = 2;
     }
-
 
     [MenuItem("Rental Sim/4 Build second street scene")]
     public static void BuildStreet2()
@@ -210,10 +215,142 @@ public static class RentalSimBuilder
 
         var intro = new GameObject("Rental Scene Intro").AddComponent<RentalSceneIntro>();
         intro.banner = "Second inspection - find the building and the entrance";
-        intro.introTitle = "New message from the agent";
-        intro.introBody = "\"Hi, your next inspection is No. {STREET} Anzac St. Use the {ENTRANCE} entrance - it is the only one whose lift reaches Unit {UNIT} on Level {LEVEL}. Open 15 mins only.\"\n\nThis message will not show again. Remember the number, the entrance and the level.";
+        intro.introTitle = "Inspection 2 is open now";
+        intro.introBody = "You are on Anzac Street. Find the building number and the entrance from this morning's plan. Wrong building or wrong entrance costs you time.";
+        intro.nextStep = "Next: find the building number and entrance from this morning's plan";
         intro.startsNewRun = false;
         EditorSceneManager.SaveScene(scene, Street2Scene);
+    }
+
+
+    // ----- Second inspection: a different unit with its own floor layout -----
+    static readonly string[] Unit2Checklist = { "Bathroom", "Shared kitchen", "Storage", "Windows", "View", "Beds", "Noise", "Availability", "Signed in with agent" };
+
+    [MenuItem("Rental Sim/6 Build second unit (new layout)")]
+    public static void BuildUnit2()
+    {
+        var scene = NewScene();
+        Player(new Vector3(0, 0.1f, -7.6f), 0);
+        Color wall = new Color(0.78f, 0.76f, 0.72f), floorC = new Color(0.45f, 0.38f, 0.3f), corr = new Color(0.4f, 0.42f, 0.45f);
+        float H = 3f, T = 0.2f;
+        GameObject W(string n, float x0, float x1, float z0, float z1) { return Block(n, new Vector3((x0 + x1) / 2, H / 2, (z0 + z1) / 2), new Vector3(Mathf.Max(T, x1 - x0), H, Mathf.Max(T, z1 - z0)), wall); }
+
+        // Floors
+        Block("Corridor floor", new Vector3(4, -0.05f, -6), new Vector3(16, 0.1f, 6), corr);
+        Block("Unit floor", new Vector3(0, -0.05f, 3), new Vector3(12, 0.1f, 12), floorC);
+        // Corridor + shared kitchen walls
+        W("Corridor back", -4, 12, -9, -9);
+        W("Corridor left", -4, -4, -9, -3);
+        W("Corridor right", 12, 12, -9, -3);
+        W("Kitchen divider A", 6, 6, -9, -6.8f);
+        W("Kitchen divider B", 6, 6, -5.2f, -3);
+        W("Front wall left", -6, -0.8f, -3, -3);
+        W("Front wall right", 0.8f, 12, -3, -3);
+        Block("Lift doors", new Vector3(0, 1.2f, -8.85f), new Vector3(1.6f, 2.4f, 0.1f), new Color(0.3f, 0.3f, 0.33f));
+        Text("Lift sign", new Vector3(0, 2.6f, -8.75f), 2f, new Vector2(2, 0.5f), "LIFT", Color.white).transform.rotation = Quaternion.Euler(0, 180, 0);
+        var us = Text("Unit door sign", new Vector3(0, 2.5f, -3.15f), 2f, new Vector2(2, 0.5f), "", Color.white);
+        us.gameObject.AddComponent<RentalSign>().template = "Unit {UNIT}";
+        var ks = Text("Kitchen sign", new Vector3(5.85f, 2.4f, -6f), 1.6f, new Vector2(2.4f, 0.5f), "SHARED KITCHEN", Color.white);
+        ks.transform.rotation = Quaternion.Euler(0, 90, 0);
+        // Shared kitchen fittings
+        Block("Shared bench", new Vector3(9, 0.45f, -3.45f), new Vector3(5, 0.9f, 0.6f), new Color(0.85f, 0.85f, 0.85f));
+        Block("Shared stove", new Vector3(10.5f, 0.92f, -3.45f), new Vector3(0.7f, 0.05f, 0.55f), new Color(0.1f, 0.1f, 0.1f));
+        Block("Shared fridge", new Vector3(11.5f, 0.9f, -8.5f), new Vector3(0.8f, 1.8f, 0.8f), new Color(0.9f, 0.9f, 0.92f));
+
+        // Unit outer walls
+        W("Unit left", -6, -6, -3, 9);
+        W("Unit right", 6, 6, -3, 9);
+        W("Unit back", -6, 6, 9, 9);
+        // Bathroom (off the living room, not attached to the bedroom)
+        W("Bathroom wall side A", 2, 2, -3, -1.0f);
+        W("Bathroom wall side B", 2, 2, 0.0f, 1);
+        W("Bathroom wall top", 2, 6, 1, 1);
+        Block("Shower", new Vector3(5.3f, 1f, -2.3f), new Vector3(1.1f, 2f, 1.1f), new Color(0.6f, 0.8f, 0.95f));
+        Block("Basin", new Vector3(2.6f, 0.8f, 0.5f), new Vector3(0.6f, 0.15f, 0.45f), Color.white);
+        // Bedroom
+        W("Bedroom wall front A", 2, 2.3f, 4, 4);
+        W("Bedroom wall front B", 3.3f, 6, 4, 4);
+        W("Bedroom wall side", 2, 2, 4, 9);
+        Block("Bed", new Vector3(3.8f, 0.3f, 7.2f), new Vector3(2.2f, 0.6f, 2f), new Color(0.75f, 0.75f, 0.9f));
+        Block("Wardrobe", new Vector3(5.55f, 1f, 5.2f), new Vector3(0.7f, 2f, 1.6f), new Color(0.55f, 0.4f, 0.3f));
+        // Living room
+        Block("Sofa", new Vector3(-2.5f, 0.4f, 4.8f), new Vector3(2.2f, 0.8f, 0.9f), new Color(0.35f, 0.45f, 0.4f));
+        Block("Coffee table", new Vector3(-2.5f, 0.25f, 6.2f), new Vector3(1.2f, 0.5f, 0.6f), new Color(0.5f, 0.35f, 0.25f));
+        // Windows
+        Block("Window - living (view)", new Vector3(-2.5f, 1.6f, 8.88f), new Vector3(3f, 1.5f, 0.05f), new Color(0.6f, 0.85f, 1f));
+        Block("Window - bedroom", new Vector3(4f, 1.6f, 8.88f), new Vector3(1.6f, 1.2f, 0.05f), new Color(0.6f, 0.85f, 1f));
+        Block("Window - side (road)", new Vector3(-5.88f, 1.6f, 4f), new Vector3(0.05f, 1.2f, 1.6f), new Color(0.6f, 0.85f, 1f));
+        // Something to look at outside: a busy road and towers
+        Block("Main road", new Vector3(-14, -6, 4), new Vector3(6, 0.1f, 60), new Color(0.2f, 0.2f, 0.22f));
+        for (int i = 0; i < 5; i++) Block("Tower " + i, new Vector3(-12 + i * 7, 8 + (i % 2) * 6, 26), new Vector3(5, 30 + (i % 3) * 8, 5), new Color(0.55f, 0.58f, 0.62f));
+
+        // Agent near the door
+        var ap = AssetDatabase.LoadAssetAtPath<GameObject>(AgentPrefab);
+        if (ap != null)
+        {
+            var a = (GameObject)PrefabUtility.InstantiatePrefab(ap);
+            a.name = "Agent (stand-in)";
+            a.transform.position = new Vector3(-1.8f, 0, -1.6f);
+            a.transform.rotation = Quaternion.Euler(0, 180, 0);
+        }
+
+        Color must = new Color(1f, 0.5f, 0.8f), check = new Color(0.2f, 0.7f, 1f), warn = new Color(0.55f, 0.75f, 0.25f), agentC = new Color(0.3f, 0.9f, 0.4f);
+        Hotspot(null, new Vector3(-1.0f, 1.3f, -1.2f), "Agent - sign in", "You are now recorded as attending this second inspection. Turning up to both is what gets your application looked at.", "Signed in with agent", RentalAction.MarkAttended, "", agentC, 0.35f);
+        Hotspot(null, new Vector3(-1.0f, 0.6f, -1.2f), "Availability", "Ask the agent: when can you move in, and is the rent the same as the first place?", "Availability", RentalAction.None, "", check, 0.3f);
+        Hotspot(null, new Vector3(4.0f, 1.3f, -0.8f), "Bathroom", "To reach this bathroom from the bedroom you walk through the living room. It is not attached - that fails must-have 1. Check the shower and the fan anyway.", "Bathroom", RentalAction.None, "", must, 0.35f);
+        Hotspot(null, new Vector3(9.0f, 1.4f, -4.1f), "Shared kitchen", "This unit has no kitchen of its own. This one is shared by the whole floor - that fails must-have 2. How clean is it, and how many people share it?", "Shared kitchen", RentalAction.None, "", must, 0.35f);
+        Hotspot(null, new Vector3(5.0f, 1.4f, 5.2f), "Storage", "Open the wardrobe. Is there room for two people's clothes, a suitcase and a vacuum?", "Storage", RentalAction.None, "", check, 0.3f);
+        Hotspot(null, new Vector3(3.8f, 1.0f, 7.2f), "Beds", "Does a double bed fit with room to walk round it? Is the bedroom quiet?", "Beds", RentalAction.None, "", check, 0.35f);
+        Hotspot(null, new Vector3(4.0f, 1.6f, 8.5f), "Windows", "Do they open and lock? Any drafts, condensation or broken seals?", "Windows", RentalAction.None, "", check, 0.3f);
+        Hotspot(null, new Vector3(-2.5f, 1.6f, 8.5f), "View", "Towers across the street. Which way does it face for sun? Compare it with the first place.", "View", RentalAction.None, "", check, 0.35f);
+        Hotspot(null, new Vector3(-5.5f, 1.6f, 4f), "Noise", "This side window looks straight down onto a main road. Imagine it at 6am with the window open.", "Noise", RentalAction.None, "", warn, 0.3f);
+        Hotspot(null, new Vector3(-1.7f, 1.4f, -8.3f), "Leave - take the lift down", "Get out at the floor that matches the entrance you used.", "", RentalAction.LiftDown, "RI_Lift", new Color(1f, 0.4f, 0.3f), 0.4f);
+
+        var intro = new GameObject("Rental Scene Intro").AddComponent<RentalSceneIntro>();
+        intro.banner = "Unit {UNIT}, Level {LEVEL} - second inspection";
+        intro.introTitle = "Second inspection - Unit {UNIT}";
+        intro.introBody = "A different building and a different layout. The unit door is in front of you; the shared kitchen is down the corridor. This place has its own checklist. Collect every check, then take the lift and get off at the floor matching the entrance you used ({ENTRANCE}).";
+        intro.checklistKeys = Unit2Checklist;
+        intro.startsNewRun = false;
+        intro.exitGuide = ExitGuide(null, new[] { new Vector3(0, 0, 4), new Vector3(0, 0, 0.5f), new Vector3(0, 0, -3.5f), new Vector3(0, 0, -6.2f), new Vector3(-1.4f, 0, -7.8f) });
+        EditorSceneManager.SaveScene(scene, Unit2Scene);
+    }
+
+    // Flat green chevrons on the floor, each pointing to the next point, with a LIFT label at the end.
+    static GameObject ExitGuide(Transform parent, Vector3[] pts)
+    {
+        var g = new GameObject("Exit guide (arrows to lift)");
+        if (parent != null) g.transform.SetParent(parent, true);
+        var mat = Mat(new Color(0.2f, 1f, 0.4f), true);
+        for (int i = 0; i < pts.Length - 1; i++)
+        {
+            Vector3 a = pts[i], b = pts[i + 1];
+            float len = Vector3.Distance(a, b);
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / 1.2f));
+            Quaternion rot = Quaternion.LookRotation((b - a).normalized, Vector3.up);
+            for (int k = 0; k < n; k++)
+            {
+                Vector3 p = Vector3.Lerp(a, b, (k + 0.5f) / n) + Vector3.up * 0.04f;
+                var arrow = new GameObject("Arrow");
+                arrow.transform.SetParent(g.transform, true);
+                arrow.transform.SetPositionAndRotation(p, rot);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Object.DestroyImmediate(bar.GetComponent<Collider>());
+                    bar.transform.SetParent(arrow.transform, false);
+                    bar.transform.localScale = new Vector3(0.08f, 0.02f, 0.45f);
+                    bar.transform.localPosition = new Vector3(side * 0.13f, 0, -0.05f);
+                    bar.transform.localRotation = Quaternion.Euler(0, -side * 40, 0);
+                    bar.GetComponent<Renderer>().sharedMaterial = mat;
+                }
+            }
+        }
+        var end = Text("Lift label", pts[pts.Length - 1] + Vector3.up * 2.3f, 1.6f, new Vector2(1.6f, 0.5f), "TO LIFT", new Color(0.3f, 1f, 0.5f));
+        end.transform.SetParent(g.transform, true);
+        end.gameObject.AddComponent<RentalSign>().template = "TO LIFT";
+        end.GetComponent<RentalSign>().faceCamera = true;
+        return g;
     }
 
     [MenuItem("Rental Sim/2 Build Arrival scene")]
@@ -236,10 +373,13 @@ public static class RentalSimBuilder
 
         var intro = new GameObject("Rental Scene Intro").AddComponent<RentalSceneIntro>();
         intro.banner = "Arriving at the building";
-        intro.introTitle = "You and your partner need a place";
-        intro.introBody = "You and your partner are looking for a home together. You both agreed on two must-haves: an ATTACHED BATHROOM and its own KITCHEN. Read the sign in front of you. The inspection is open for a short window only. Choose how you arrived: the street door (Ground) or the car park (Basement). You will need to remember the level going up and your entry floor coming back down.";
+        intro.introTitle = "Today's plan - memorise it";
+        intro.introSeconds = 30;
+        intro.nextStep = "Next: choose how you enter this building - street door (Ground) or car park (Basement)";
+        intro.introBody = "You and your partner need a home with an ATTACHED BATHROOM and its own KITCHEN. You have two inspections today, each open for 15 minutes only.\n\n1) NOW - this building: Unit {UNIT}, Level {LEVEL}. Enter by the street door (Ground) or the car park (Basement), and remember which.\n\n2) NEXT - No. {STREET} Anzac St, use the {ENTRANCE} entrance: Unit {UNIT2}, Level {LEVEL2}.\n\nThis plan will not be shown again.";
         intro.startsNewRun = true;
         intro.windowSeconds = 240;
+        intro.showPlanAtStart = false;
 
         Hotspot(null, new Vector3(-4, 1.3f, 11.4f), "Street entrance - Ground floor", "You walk in from the street. Remember: you came in at GROUND.", "", RentalAction.EnterFromGround, "RI_Lift", new Color(0.2f, 0.7f, 1f));
         Hotspot(null, new Vector3(4, 1.3f, 11.4f), "Car park entrance - Basement", "You drive in and park. Remember: you came in at BASEMENT.", "", RentalAction.EnterFromBasement, "RI_Lift", new Color(1f, 0.6f, 0.2f));

@@ -55,6 +55,8 @@ public class RentalHUD : MonoBehaviour
     float msgUntil = 0;
     float planUntil = 0;
     bool raised = false;
+    float raiseUntil = 0;   // a new message lifts the phone only briefly
+    const float RaiseSeconds = 4f;
 
     // ---- In-world phone (diegetic UI): a 3D phone held in front of the player's camera ----
     Transform phone;
@@ -69,6 +71,7 @@ public class RentalHUD : MonoBehaviour
     {
         msgTitle = RentalState.Fill(t); msgBody = RentalState.Fill(b);
         msgUntil = Time.unscaledTime + seconds;
+        raiseUntil = Time.unscaledTime + Mathf.Min(seconds, RaiseSeconds);
     }
 
     // Shows today's plan on the phone. After the player has entered the first building it costs time.
@@ -80,6 +83,7 @@ public class RentalHUD : MonoBehaviour
             RentalState.Log("plan_recheck", "-20s");
         }
         planUntil = Time.unscaledTime + 8;
+        raiseUntil = Time.unscaledTime + 6f;
     }
 
     void Update()
@@ -107,7 +111,9 @@ public class RentalHUD : MonoBehaviour
         var kb = UnityEngine.InputSystem.Keyboard.current;
         if (kb != null)
         {
-            if (kb.qKey.wasPressedThisFrame) { raised = !raised; msgUntil = 0; planUntil = 0; }
+            if (kb.qKey.wasPressedThisFrame) { raised = !raised; raiseUntil = 0; if (!raised) { msgUntil = 0; planUntil = 0; } }
+            // Start walking and the phone drops out of the way (unless you raised it with Q)
+            if (kb.wKey.isPressed || kb.aKey.isPressed || kb.sKey.isPressed || kb.dKey.isPressed) raiseUntil = 0;
             if (kb.pKey.wasPressedThisFrame) ShowPlan(RentalState.PlanIsFree());
         }
         UpdatePhone();
@@ -159,7 +165,7 @@ public class RentalHUD : MonoBehaviour
 
         bool showMsg = Time.unscaledTime < msgUntil;
         bool showPlan = Time.unscaledTime < planUntil;
-        bool up = raised || showMsg || showPlan;
+        bool up = raised || Time.unscaledTime < raiseUntil;
         phone.localPosition = Vector3.Lerp(phone.localPosition, up ? RaisedPos : LoweredPos, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
         screen.text = ScreenText(showMsg, showPlan);
     }
@@ -188,7 +194,7 @@ public class RentalHUD : MonoBehaviour
         {
             sb.Append("<b>House " + RentalState.runIndex + " checklist</b>\n<size=85%>");
             foreach (var k in checklistKeys)
-                sb.Append(RentalState.inspected.Contains(k) ? "<color=#7CFC7C>✓ " + k + "</color>\n" : "□ " + k + "\n");
+                sb.Append(RentalState.inspected.Contains(k) ? "<color=#7CFC7C>[x] " + k + "</color>\n" : "[  ] " + k + "\n");
             sb.Append("</size>");
         }
         sb.Append("\n<size=60%><color=#AAAAAA>Q phone up/down   P plan" + (RentalState.PlanIsFree() ? "" : " (-20s)") + "</color></size>");

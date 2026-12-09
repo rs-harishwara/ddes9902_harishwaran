@@ -55,8 +55,8 @@ public class RentalHotspot : MonoBehaviour
         if (label != null)
         {
             var s = label.GetComponent<RentalSign>();
-            if (s != null) s.template = "<color=#7CFC7C>✓</color> " + title;
-            label.text = "<color=#7CFC7C>✓</color> " + title;
+            if (s != null) s.template = "<color=#7CFC7C>[done]</color> " + title;
+            label.text = "<color=#7CFC7C>[done]</color> " + title;
         }
     }
 
